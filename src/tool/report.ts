@@ -1,0 +1,188 @@
+export type Meeting = { name: string; start: number; end: number };
+export type Settings = {
+  year: number;
+  month: number;
+  from: number;
+  until: number;
+  weekends: boolean;
+  cut: number;
+  focus: number;
+  search: string;
+};
+export type Range = [number, number];
+export const day = 1440;
+export const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+export const weekday = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const date = (minute: number) =>
+  new Date(minute * 60000).toISOString().slice(0, 10);
+export const time = (m: number) =>
+  String(Math.floor(m / 60)).padStart(2, "0") +
+  ":" +
+  String(m % 60).padStart(2, "0");
+export const duration = (minutes: number) =>
+  minutes >= 60
+    ? Math.floor(minutes / 60) +
+      "h" +
+      (minutes % 60 ? " " + (minutes % 60) + "m" : "")
+    : minutes + "m";
+export const stamp = (year: number, month: number, d: number) =>
+  Date.UTC(year, month, d) / 60000;
+export function demo() {
+  const events: Meeting[] = [];
+  for (let d = 0; d < 365; d++) {
+    const start = stamp(2025, 0, 1) + d * day,
+      w = (d + 2) % 7;
+    if (w > 4 || d % 23 === 0) continue;
+    const put = (name: string, m: number, length: number) =>
+      events.push({ name, start: start + m, end: start + m + length });
+    put("Daily stand-up", 555, 30);
+    if (w < 4) put("Project check-in", 630, 60);
+    if (d % 5 === 3) put("Portfolio review", 660, 60);
+    if (w === 0 || w === 2) put("Sprint planning", 780, 90);
+    if (d % 3 !== 0) put("Client call", 885, 45);
+    if (d % 4 === 0) put("Design crit", 975, 60);
+  }
+  return events;
+}
+export function measure(
+  ranges: Range[],
+  from: number,
+  until: number,
+  focus: number,
+) {
+  const blocks: Range[] = [];
+  for (const [a, b] of [...ranges].sort((x, y) => x[0] - y[0])) {
+    const start = Math.max(a, from),
+      end = Math.min(b, until);
+    if (end <= start) continue;
+    const last = blocks.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(end, last[1]);
+    else blocks.push([start, end]);
+  }
+  let busy = 0,
+    free = 0,
+    longest = 0,
+    prev = from;
+  for (const [a, b] of [...blocks, [until, until]]) {
+    busy += b - a;
+    if (a - prev >= focus) free += a - prev;
+    longest = Math.max(longest, a - prev);
+    prev = b;
+  }
+  return { busy, free, longest, blocks };
+}
+export function report(events: Meeting[], opt: Settings) {
+  const monthIndex = opt.month === -1 ? 0 : opt.month;
+  const lower = stamp(opt.year, monthIndex, 1),
+    upper = stamp(opt.year, opt.month === -1 ? 12 : monthIndex + 1, 1);
+  const slots = new Map<number, Meeting[]>(),
+    buckets = Array(12).fill(0) as number[];
+  for (let i = lower; i < upper; i += day) {
+    const w = (new Date(i * 60000).getUTCDay() + 6) % 7;
+    if (w < 5 || opt.weekends) slots.set(i, []);
+  }
+  const search = opt.search.trim().toLowerCase();
+  let count = 0;
+  const byName = new Map<string, number>();
+  for (const e of events) {
+    if (
+      e.end <= lower ||
+      e.start >= upper ||
+      !e.name.toLowerCase().includes(search)
+    )
+      continue;
+    let added = false;
+    for (
+      let d = Math.max(lower, Math.floor(e.start / day) * day);
+      d < Math.min(e.end, upper);
+      d += day
+    ) {
+      const meetings = slots.get(d);
+      if (!meetings || e.end <= d + opt.from || e.start >= d + opt.until)
+        continue;
+      meetings.push(e);
+      added = true;
+    }
+    if (added) {
+      count++;
+      byName.set(e.name, (byName.get(e.name) || 0) + 1);
+    }
+  }
+  let busy = 0,
+    saved = 0,
+    focus = 0,
+    extra = 0,
+    overlap = 0;
+  const rows = Array.from(slots, ([d, meetings]) => {
+    const before = measure(
+      meetings.map((e) => [e.start - d, e.end - d]),
+      opt.from,
+      opt.until,
+      opt.focus,
+    );
+    const after = measure(
+      meetings.map((e) => [
+        e.start - d,
+        e.end - d - Math.min(opt.cut, Math.max(0, e.end - e.start - 5)),
+      ]),
+      opt.from,
+      opt.until,
+      opt.focus,
+    );
+    const raw = meetings.reduce(
+      (v, e) =>
+        v + Math.min(e.end - d, opt.until) - Math.max(e.start - d, opt.from),
+      0,
+    );
+    overlap += raw - before.busy;
+    busy += before.busy;
+    saved += before.busy - after.busy;
+    focus += before.free;
+    extra += after.free - before.free;
+    buckets[new Date(d * 60000).getUTCMonth()] += before.busy;
+    return { d, meetings, before, after };
+  });
+  return {
+    count,
+    buckets,
+    busy,
+    saved,
+    focus,
+    extra,
+    rows,
+    overlap,
+    capacity: slots.size * (opt.until - opt.from),
+    top: Array.from(byName)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6),
+  };
+}
+export function csv(data: ReturnType<typeof report>) {
+  return [
+    "Date,Event count,Booked minutes,Projected booked minutes,Minutes recovered,Focus minutes,Projected focus minutes",
+    ...data.rows.map((r) =>
+      [
+        date(r.d),
+        r.meetings.length,
+        r.before.busy,
+        r.after.busy,
+        r.before.busy - r.after.busy,
+        r.before.free,
+        r.after.free,
+      ].join(","),
+    ),
+  ].join("\r\n");
+}
