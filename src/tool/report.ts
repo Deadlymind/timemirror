@@ -40,6 +40,15 @@ export const duration = (minutes: number) =>
     : minutes + "m";
 export const stamp = (year: number, month: number, d: number) =>
   Date.UTC(year, month, d) / 60000;
+export function meetingYears(events: Meeting[]) {
+  const years = new Set<number>();
+  // Intervals are half-open. Ending at midnight doesn't book the next day.
+  for (const { start, end } of events) {
+    years.add(new Date(start * 60000).getUTCFullYear());
+    years.add(new Date((end - 1) * 60000).getUTCFullYear());
+  }
+  return Array.from(years).sort((a, b) => b - a);
+}
 export function demo() {
   const events: Meeting[] = [];
   for (let d = 0; d < 365; d++) {
@@ -85,9 +94,12 @@ export function measure(
   return { busy, free, longest, blocks };
 }
 export function report(events: Meeting[], opt: Settings) {
-  const monthIndex = opt.month === -1 ? 0 : opt.month;
-  const lower = stamp(opt.year, monthIndex, 1),
-    upper = stamp(opt.year, opt.month === -1 ? 12 : monthIndex + 1, 1);
+  // The chart stays annual while the summary, ranking and CSV drill into a month.
+  const lower = stamp(opt.year, 0, 1),
+    upper = stamp(opt.year, 12, 1);
+  const selectedFrom = opt.month < 0 ? lower : stamp(opt.year, opt.month, 1);
+  const selectedUntil = opt.month < 0 ? upper : stamp(opt.year, opt.month + 1, 1);
+  const selected = (d: number) => d >= selectedFrom && d < selectedUntil;
   const slots = new Map<number, Meeting[]>(),
     buckets = Array(12).fill(0) as number[];
   for (let i = lower; i < upper; i += day) {
@@ -114,7 +126,7 @@ export function report(events: Meeting[], opt: Settings) {
       if (!meetings || e.end <= d + opt.from || e.start >= d + opt.until)
         continue;
       meetings.push(e);
-      added = true;
+      if (selected(d)) added = true;
     }
     if (added) {
       count++;
@@ -126,13 +138,16 @@ export function report(events: Meeting[], opt: Settings) {
     focus = 0,
     extra = 0,
     overlap = 0;
-  const rows = Array.from(slots, ([d, meetings]) => {
+  const rows = [];
+  for (const [d, meetings] of slots) {
     const before = measure(
       meetings.map((e) => [e.start - d, e.end - d]),
       opt.from,
       opt.until,
       opt.focus,
     );
+    buckets[new Date(d * 60000).getUTCMonth()] += before.busy;
+    if (!selected(d)) continue;
     const after = measure(
       meetings.map((e) => [
         e.start - d,
@@ -152,9 +167,8 @@ export function report(events: Meeting[], opt: Settings) {
     saved += before.busy - after.busy;
     focus += before.free;
     extra += after.free - before.free;
-    buckets[new Date(d * 60000).getUTCMonth()] += before.busy;
-    return { d, meetings, before, after };
-  });
+    rows.push({ d, meetings, before, after });
+  }
   return {
     count,
     buckets,
@@ -164,7 +178,7 @@ export function report(events: Meeting[], opt: Settings) {
     extra,
     rows,
     overlap,
-    capacity: slots.size * (opt.until - opt.from),
+    capacity: rows.length * (opt.until - opt.from),
     top: Array.from(byName)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6),

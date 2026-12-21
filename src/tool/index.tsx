@@ -14,12 +14,11 @@ import {
   report,
   csv,
   months,
+  meetingYears,
   weekday,
   time,
-  date,
   duration,
   type Settings,
-  type Meeting,
   type Range,
 } from "./report";
 import { download } from "./files";
@@ -34,7 +33,7 @@ const initial: Settings = {
   focus: 90,
   search: "",
 };
-const boundaries = Array.from({ length: 25 }, (_, i) => i * 60);
+const boundaries = Array.from({ length: 49 }, (_, i) => i * 30);
 function Track({
   ranges,
   opts,
@@ -70,13 +69,7 @@ export default function TimeMirror() {
   function change(v: Partial<Settings>) {
     choose({ ...opts, ...v });
   }
-  const years = useMemo(
-    () =>
-      Array.from(
-        new Set(events.map((e) => new Date(e.start * 60000).getUTCFullYear())),
-      ).sort((a, b) => b - a),
-    [events],
-  );
+  const years = useMemo(() => meetingYears(events), [events]);
   const data = useMemo(() => report(events, opts), [events, opts]);
   const max = Math.max(1, ...data.buckets);
   const current = data.rows.filter((r) => r.meetings.length > 0);
@@ -94,10 +87,8 @@ export default function TimeMirror() {
         await f.text(),
         limit,
       );
-      const yearList = meetings.map((e) =>
-        new Date(e.start * 60000).getUTCFullYear(),
-      );
-      const year = yearList.findLast((y) => y <= now) ?? yearList[0];
+      const yearList = meetingYears(meetings);
+      const year = yearList.find((y) => y <= now) ?? yearList.at(-1) ?? now;
       set(meetings);
       choose({ ...initial, year });
       mask(true);
@@ -156,6 +147,7 @@ export default function TimeMirror() {
         <button
           type="button"
           className="btn"
+          disabled={busy}
           onClick={() =>
             download("calendar-report.csv", csv(data), "text/csv;charset=utf-8")
           }
@@ -167,7 +159,7 @@ export default function TimeMirror() {
       {problem && <p role="alert">{problem}</p>}
       <section className="panel tm-filters">
         <div className="row">
-          <span className="row">
+          <span className="row" aria-live="polite">
             <CalendarDays />
             {note || "Sample calendar · Drop an .ics file here"}
           </span>
@@ -175,6 +167,7 @@ export default function TimeMirror() {
             <button
               type="button"
               className="btn"
+              disabled={busy}
               onClick={() => {
                 set(demo());
                 describe("");
@@ -251,6 +244,7 @@ export default function TimeMirror() {
             Filter titles
             <input
               type="search"
+              autoComplete="off"
               placeholder="All events"
               className="field"
               value={opts.search}
@@ -273,7 +267,7 @@ export default function TimeMirror() {
             <Clock3 /> Scheduled time ·{" "}
             {opts.month === -1 ? "Full year" : months[opts.month]} {opts.year}
           </div>
-          <h2>{duration(data.busy)}</h2>
+          <h2 aria-live="polite">{duration(data.busy)}</h2>
           <p>
             {data.count} events ·{" "}
             {Math.round((100 * data.busy) / data.capacity)}% of working hours
@@ -285,10 +279,27 @@ export default function TimeMirror() {
                 type="button"
                 key={m}
                 title={m + " · " + duration(data.buckets[i])}
+                aria-label={m + " · " + duration(data.buckets[i])}
                 aria-pressed={opts.month === i}
+                onKeyDown={(event) => {
+                  const button = event.currentTarget;
+                  const step = getComputedStyle(button).direction === "rtl" ? -1 : 1;
+                  let next = i;
+                  switch (event.key) {
+                    case "ArrowRight": next += step; break;
+                    case "ArrowLeft": next -= step; break;
+                    case "Home": next = 0; break;
+                    case "End": next = months.length - 1; break;
+                    default: return;
+                  }
+                  event.preventDefault();
+                  button.parentElement?.querySelectorAll("button")[
+                    (next + months.length) % months.length
+                  ].focus();
+                }}
                 onClick={() => change({ month: opts.month === i ? -1 : i })}
               >
-                <i style={{ height: 5 + (95 * data.buckets[i]) / max + "%" }} />
+                <i style={{ height: (100 * data.buckets[i]) / max + "%" }} />
                 {m}
               </button>
             ))}
@@ -396,7 +407,7 @@ export default function TimeMirror() {
                         <p key={i}>
                           {time(Math.max(0, event.start - r.d))} –{" "}
                           {time(Math.min(1440, event.end - r.d))} ·{" "}
-                          {hide ? "Event " + (i + 1) : event.name}
+                          {hide ? "Event " + (i + 1) : <span data-user-content="">{event.name}</span>}
                         </p>
                       ))}
                     </div>
@@ -418,7 +429,7 @@ export default function TimeMirror() {
             </div>
             {data.top.map(([name, count], i) => (
               <div key={i} className="tm-top">
-                <span>{hide ? "Title " + (i + 1) : name}</span>
+                <span data-user-content={hide ? undefined : ""}>{hide ? "Title " + (i + 1) : name}</span>
                 <b>{count}×</b>
               </div>
             ))}
