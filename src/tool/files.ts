@@ -1,3 +1,6 @@
+// Only app-authored calendar errors may be shown to the user.
+export class CalendarError extends Error {}
+
 export function download(
   file: string,
   data: string | Blob,

@@ -1,4 +1,10 @@
-export type Meeting = { name: string; start: number; end: number };
+export type Meeting = {
+  name: string;
+  start: number;
+  end: number;
+  // Only sample titles and our own fallback are translation keys.
+  builtIn?: boolean;
+};
 export type Settings = {
   year: number;
   month: number;
@@ -8,6 +14,18 @@ export type Settings = {
   cut: number;
   focus: number;
   search: string;
+  // Preserve the matches for the language in which a filter was entered.
+  matchedKeys?: readonly string[];
+};
+export const initial: Settings = {
+  year: 2025,
+  month: -1,
+  from: 540,
+  until: 1020,
+  weekends: false,
+  cut: 15,
+  focus: 90,
+  search: "",
 };
 export type Range = [number, number];
 export const day = 1440;
@@ -56,7 +74,7 @@ export function demo() {
       w = (d + 2) % 7;
     if (w > 4 || d % 23 === 0) continue;
     const put = (name: string, m: number, length: number) =>
-      events.push({ name, start: start + m, end: start + m + length });
+      events.push({ name, builtIn: true, start: start + m, end: start + m + length });
     put("Daily stand-up", 555, 30);
     if (w < 4) put("Project check-in", 630, 60);
     if (d % 5 === 3) put("Portfolio review", 660, 60);
@@ -93,7 +111,11 @@ export function measure(
   }
   return { busy, free, longest, blocks };
 }
-export function report(events: Meeting[], opt: Settings) {
+export function report(
+  events: Meeting[],
+  opt: Settings,
+  translate?: (key: string) => string,
+) {
   // The chart stays annual while the summary, ranking and CSV drill into a month.
   const lower = stamp(opt.year, 0, 1),
     upper = stamp(opt.year, 12, 1);
@@ -109,13 +131,17 @@ export function report(events: Meeting[], opt: Settings) {
   const search = opt.search.trim().toLowerCase();
   let count = 0;
   const byName = new Map<string, number>();
-  for (const e of events) {
-    if (
-      e.end <= lower ||
-      e.start >= upper ||
-      !e.name.toLowerCase().includes(search)
-    )
-      continue;
+  for (const source of events) {
+    if (source.end <= lower || source.start >= upper) continue;
+    const e = source.builtIn && translate
+      ? { ...source, name: translate(source.name) }
+      : source;
+    if (search && !source.name.toLowerCase().includes(search)) {
+      if (!source.builtIn) continue;
+      const matched = opt.matchedKeys?.includes(source.name)
+        ?? e.name.toLowerCase().includes(search);
+      if (!matched) continue;
+    }
     let added = false;
     for (
       let d = Math.max(lower, Math.floor(e.start / day) * day);
@@ -184,9 +210,26 @@ export function report(events: Meeting[], opt: Settings) {
       .slice(0, 6),
   };
 }
-export function csv(data: ReturnType<typeof report>) {
+export function csv(
+  data: ReturnType<typeof report>,
+  translate: (key: string) => string = (key) => key,
+) {
+  // Only the headings are for display. Keep the column order, ISO dates
+  // and numeric fields identical across languages.
+  const headings = [
+    "Date",
+    "Event count",
+    "Booked minutes",
+    "Projected booked minutes",
+    "Minutes recovered",
+    "Focus minutes",
+    "Projected focus minutes",
+  ].map((key) => {
+    const label = translate(key);
+    return /[",\r\n]/.test(label) ? '"' + label.replaceAll('"', '""') + '"' : label;
+  });
   return [
-    "Date,Event count,Booked minutes,Projected booked minutes,Minutes recovered,Focus minutes,Projected focus minutes",
+    headings.join(","),
     ...data.rows.map((r) =>
       [
         date(r.d),

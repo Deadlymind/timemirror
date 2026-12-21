@@ -217,6 +217,12 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
 }
+.timemirror:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn))
+  :is(.tm-kicker, .tm-feature h2, .tm-metric strong, .tm-months button) {
+  font-family: "Loadout Script", system-ui, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
 .timemirror .tm-metric p,
 .timemirror .muted,
 .timemirror .tm-notes p {

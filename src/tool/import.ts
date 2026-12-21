@@ -1,7 +1,6 @@
 import ICAL from "ical.js";
+import { CalendarError } from "./files";
 import type { Meeting } from "./report";
-
-class CalendarError extends Error {}
 
 function wallClock(d: Date) {
   return (
@@ -115,6 +114,7 @@ function parseCalendar(raw: string, limitYear: number) {
       if (start < end && end - start <= 1440 * 31)
         meetings.push({
           name: String(occ.item.summary || "Untitled event"),
+          builtIn: !occ.item.summary,
           start,
           end,
         });

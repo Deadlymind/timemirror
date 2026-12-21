@@ -1,5 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { rtl, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import {
   Upload,
   Download,
@@ -11,36 +13,27 @@ import {
 } from "lucide-react";
 import {
   demo,
+  initial,
   report,
   csv,
   months,
   meetingYears,
-  weekday,
-  time,
-  duration,
   type Settings,
   type Range,
 } from "./report";
-import { download } from "./files";
+import { CalendarError, download } from "./files";
+import { calendarFormats, type ImportInfo } from "./presentation";
 import "./tool.css";
-const initial: Settings = {
-  year: 2025,
-  month: -1,
-  from: 540,
-  until: 1020,
-  weekends: false,
-  cut: 15,
-  focus: 90,
-  search: "",
-};
 const boundaries = Array.from({ length: 49 }, (_, i) => i * 30);
 function Track({
   ranges,
   opts,
+  time,
   projected = false,
 }: {
   ranges: Range[];
   opts: Settings;
+  time: (minutes: number) => string;
   projected?: boolean;
 }) {
   return (
@@ -59,9 +52,12 @@ function Track({
   );
 }
 export default function TimeMirror() {
+  const lang = useLocale();
+  const format = useMemo(() => calendarFormats(lang), [lang]);
+  const { time, duration } = format;
   const [events, set] = useState(demo),
     [opts, choose] = useState(initial),
-    [note, describe] = useState(""),
+    [note, describe] = useState<ImportInfo | null>(null),
     [problem, warn] = useState(""),
     [busy, loading] = useState(false),
     [hide, mask] = useState(false);
@@ -70,7 +66,25 @@ export default function TimeMirror() {
     choose({ ...opts, ...v });
   }
   const years = useMemo(() => meetingYears(events), [events]);
-  const data = useMemo(() => report(events, opts), [events, opts]);
+  const builtInKeys = useMemo(
+    () => [...new Set(events.filter((e) => e.builtIn).map((e) => e.name))],
+    [events],
+  );
+  function filterTitles(search: string) {
+    const term = search.trim().toLocaleLowerCase(lang);
+    const matchedKeys = term
+      ? builtInKeys.filter((key) => t(key).toLocaleLowerCase(lang).includes(term))
+      : undefined;
+    change({ search, matchedKeys });
+  }
+  const data = useMemo(
+    () => report(events, opts, lang === "en" ? undefined : t),
+    [events, opts, lang],
+  );
+  const bars = months.map((key, i) => {
+    const label = t(key);
+    return { key, label, title: label + " · " + duration(data.buckets[i]) };
+  });
   const max = Math.max(1, ...data.buckets);
   const current = data.rows.filter((r) => r.meetings.length > 0);
   async function open(f?: File) {
@@ -79,7 +93,7 @@ export default function TimeMirror() {
     warn("");
     try {
       if (f.size > 8 * 1024 * 1024)
-        throw Error("Choose an .ics calendar under 8 MB.");
+        throw new CalendarError("Choose an .ics calendar under 8 MB.");
       const { readCalendar } = await import("./import");
       const now = new Date().getFullYear(),
         limit = now + 1;
@@ -92,16 +106,14 @@ export default function TimeMirror() {
       set(meetings);
       choose({ ...initial, year });
       mask(true);
-      describe(
-        "Calendar imported · " +
-          meetings.length +
-          " timed events" +
-          (recurring ? " · repeats through " + limit : "") +
-          (ignored ? " · " + ignored + " entries skipped" : ""),
-      );
+      describe({
+        count: meetings.length,
+        through: recurring ? limit : undefined,
+        ignored,
+      });
     } catch (e) {
       warn(
-        e instanceof Error
+        e instanceof CalendarError
           ? e.message
           : "Could not open calendar. Export it as an iCalendar file.",
       );
@@ -138,30 +150,31 @@ export default function TimeMirror() {
         <button
           type="button"
           className="btn primary"
+          translate="no"
           disabled={busy}
           onClick={() => file.current?.click()}
         >
           <Upload />
-          {busy ? "Reading…" : "Open calendar"}
+          {busy ? t("Reading…") : t("Open calendar")}
         </button>
         <button
           type="button"
           className="btn"
           disabled={busy}
           onClick={() =>
-            download("calendar-report.csv", csv(data), "text/csv;charset=utf-8")
+            download(t("calendar-report") + ".csv", csv(data, t), "text/csv;charset=utf-8")
           }
         >
           <Download />
           Export CSV
         </button>
       </div>
-      {problem && <p role="alert">{problem}</p>}
+      {problem && <p role="alert" translate="no">{t(problem)}</p>}
       <section className="panel tm-filters">
         <div className="row">
-          <span className="row" aria-live="polite">
+          <span className="row" aria-live="polite" translate="no">
             <CalendarDays />
-            {note || "Sample calendar · Drop an .ics file here"}
+            {note ? format.notice(note) : t("Sample calendar · Drop an .ics file here")}
           </span>
           {note && (
             <button
@@ -170,7 +183,7 @@ export default function TimeMirror() {
               disabled={busy}
               onClick={() => {
                 set(demo());
-                describe("");
+                describe(null);
                 choose(initial);
                 mask(false);
                 warn("");
@@ -189,7 +202,7 @@ export default function TimeMirror() {
               onChange={(e) => change({ year: +e.target.value })}
             >
               {years.map((y) => (
-                <option key={y}>{y}</option>
+                <option key={y} value={y}>{format.number(y)}</option>
               ))}
             </select>
           </label>
@@ -201,9 +214,9 @@ export default function TimeMirror() {
               onChange={(e) => change({ month: +e.target.value })}
             >
               <option value="-1">Full year</option>
-              {months.map((m, i) => (
-                <option key={m} value={i}>
-                  {m}
+              {bars.map(({ key, label }, i) => (
+                <option key={key} value={i} translate="no">
+                  {label}
                 </option>
               ))}
             </select>
@@ -248,7 +261,7 @@ export default function TimeMirror() {
               placeholder="All events"
               className="field"
               value={opts.search}
-              onChange={(e) => change({ search: e.target.value })}
+              onChange={(e) => filterTitles(e.target.value)}
             />
           </label>
           <label className="row">
@@ -263,23 +276,19 @@ export default function TimeMirror() {
       </section>
       <div className="tm-grid">
         <section className="panel tm-feature">
-          <div className="tm-kicker">
-            <Clock3 /> Scheduled time ·{" "}
-            {opts.month === -1 ? "Full year" : months[opts.month]} {opts.year}
+          <div className="tm-kicker" translate="no">
+            <Clock3 /> {t("Scheduled time ·")} {format.period(opts.year, opts.month)}
           </div>
-          <h2 aria-live="polite">{duration(data.busy)}</h2>
-          <p>
-            {data.count} events ·{" "}
-            {Math.round((100 * data.busy) / data.capacity)}% of working hours
-            booked
-          </p>
+          <h2 aria-live="polite" translate="no">{duration(data.busy)}</h2>
+          <p translate="no">{format.summary(data)}</p>
           <div className="tm-months">
-            {months.map((m, i) => (
+            {bars.map(({ key, label, title }, i) => (
               <button
                 type="button"
-                key={m}
-                title={m + " · " + duration(data.buckets[i])}
-                aria-label={m + " · " + duration(data.buckets[i])}
+                key={key}
+                translate="no"
+                title={title}
+                aria-label={title}
                 aria-pressed={opts.month === i}
                 onKeyDown={(event) => {
                   const button = event.currentTarget;
@@ -300,12 +309,14 @@ export default function TimeMirror() {
                 onClick={() => change({ month: opts.month === i ? -1 : i })}
               >
                 <i style={{ height: (100 * data.buckets[i]) / max + "%" }} />
-                {m}
+                {label}
               </button>
             ))}
           </div>
           <div className="tm-foot">
-            <span>{duration(data.overlap)} in overlapping bookings</span>
+            <span translate="no">
+              {t("{time} in overlapping bookings", { time: duration(data.overlap) })}
+            </span>
             <button type="button" onClick={() => change({ month: -1 })}>
               Show full year
             </button>
@@ -324,8 +335,8 @@ export default function TimeMirror() {
                 onChange={(e) => change({ cut: +e.target.value })}
               >
                 {[0, 5, 10, 15, 20, 25, 30, 45].map((n) => (
-                  <option key={n} value={n}>
-                    {n} min
+                  <option key={n} value={n} translate="no">
+                    {format.number(n)} {t("min")}
                   </option>
                 ))}
               </select>
@@ -338,8 +349,8 @@ export default function TimeMirror() {
                 onChange={(e) => change({ focus: +e.target.value })}
               >
                 {[30, 45, 60, 90, 120, 180].map((n) => (
-                  <option key={n} value={n}>
-                    {n} min
+                  <option key={n} value={n} translate="no">
+                    {format.number(n)} {t("min")}
                   </option>
                 ))}
               </select>
@@ -348,14 +359,14 @@ export default function TimeMirror() {
           <div className="tm-metric">
             <ArrowDownRight />
             <div>
-              <strong>{duration(data.saved)}</strong>
+              <strong translate="no">{duration(data.saved)}</strong>
               <p>Time recovered</p>
             </div>
           </div>
           <div className="tm-metric">
             <Focus />
             <div>
-              <strong>+{duration(data.extra)}</strong>
+              <strong translate="no">+{duration(data.extra)}</strong>
               <p>Additional time in focus blocks</p>
             </div>
           </div>
@@ -388,26 +399,29 @@ export default function TimeMirror() {
                 return (
                   <details key={r.d}>
                     <summary>
-                      <span>
-                        {weekday[(dt.getUTCDay() + 6) % 7]} {dt.getUTCDate()}{" "}
-                        {months[dt.getUTCMonth()]}
-                      </span>
+                      <span translate="no">{format.day(dt)}</span>
                       <span className="tm-pair">
-                        <Track ranges={r.before.blocks} opts={opts} />
-                        <Track ranges={r.after.blocks} opts={opts} projected />
+                        <Track ranges={r.before.blocks} opts={opts} time={time} />
+                        <Track ranges={r.after.blocks} opts={opts} time={time} projected />
                       </span>
-                      <b>{duration(r.before.busy)}</b>
+                      <b translate="no">{duration(r.before.busy)}</b>
                     </summary>
                     <div className="tm-detail">
-                      <strong>
-                        Longest gap · {duration(r.before.longest)} →{" "}
-                        {duration(r.after.longest)}
+                      <strong translate="no">
+                        {t("Longest gap ·")} {duration(r.before.longest)}
+                        {rtl() ? " ← " : " → "}{duration(r.after.longest)}
                       </strong>
                       {r.meetings.map((event, i) => (
                         <p key={i}>
-                          {time(Math.max(0, event.start - r.d))} –{" "}
-                          {time(Math.min(1440, event.end - r.d))} ·{" "}
-                          {hide ? "Event " + (i + 1) : <span data-user-content="">{event.name}</span>}
+                          <bdi dir="ltr">
+                            {time(Math.max(0, event.start - r.d))} –{" "}
+                            {time(Math.min(1440, event.end - r.d))}
+                          </bdi>{" · "}
+                          {hide ? (
+                            <span translate="no">
+                              {t("Event {number}", { number: format.number(i + 1) })}
+                            </span>
+                          ) : <bdi data-user-content="">{event.name}</bdi>}
                         </p>
                       ))}
                     </div>
@@ -423,24 +437,27 @@ export default function TimeMirror() {
           <section className="panel stack">
             <div className="row">
               <h2>Frequent events</h2>
-              <button type="button" className="btn" onClick={() => mask(!hide)}>
-                {hide ? "Show titles" : "Hide titles"}
+              <button type="button" className="btn" translate="no" onClick={() => mask(!hide)}>
+                {hide ? t("Show titles") : t("Hide titles")}
               </button>
             </div>
             {data.top.map(([name, count], i) => (
               <div key={i} className="tm-top">
-                <span data-user-content={hide ? undefined : ""}>{hide ? "Title " + (i + 1) : name}</span>
-                <b>{count}×</b>
+                <span dir="auto" translate="no" data-user-content={hide ? undefined : ""}>
+                  {hide ? t("Title {number}", { number: format.number(i + 1) }) : name}
+                </span>
+                <b>{format.number(count)}×</b>
               </div>
             ))}
             {!data.top.length && <p className="muted">No matching events.</p>}
           </section>
           <section className="panel tm-notes">
             <h3>How this is calculated</h3>
-            <p>
-              Overlaps count once. Free gaps of {opts.focus} minutes or more
-              currently total {duration(data.focus)}, including workdays without
-              events. The CSV contains daily totals without event titles.
+            <p translate="no">
+              {t(
+                "Overlaps count once. Free gaps of {minutes} minutes or more currently total {time}, including workdays without events. The CSV contains daily totals without event titles.",
+                { minutes: format.number(opts.focus), time: duration(data.focus) },
+              )}
             </p>
             <p>
               Use one .ics file up to 8 MB. Events use your device’s local
