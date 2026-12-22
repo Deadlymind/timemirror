@@ -19,7 +19,7 @@ export function useSample(out: ReadonlySet<string>, least: number) {
     const settings = settingsWith(least);
     const changes = new Map<string, Change>([...out].map((key) => [key, "out"]));
     const days = analyse(placed, sampleRange, settings, out.size ? { ...asItIs, changes } : asItIs, daysOff);
-    return { settings, days, totals: totalsOf(days, settings), load: loadOf(days, "then") };
+    return { settings, days, totals: totalsOf(days, settings), load: loadOf(days, "after") };
   }, [out, least]);
 }
 

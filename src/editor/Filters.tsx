@@ -2,6 +2,7 @@
 // What counts: which calendars, which hours, which days. On a wide screen each
 // has its own sheet, on a phone they stand below each other in one.
 import { Trash2 } from "lucide-react";
+import { useId } from "react";
 import { t } from "@/i18n";
 import type { Calendar, Settings } from "@/time/calendar";
 import { currencies } from "@/time/money";
@@ -50,6 +51,8 @@ export function Calendars({ words, calendars, sample, onCalendars, onOpen, onSam
 }
 
 export function Hours({ words, settings, daysOff, rate, currency, onSettings, onRate, onCurrency }: { words: Words; settings: Settings; daysOff: number; rate: number; currency: string; onSettings: (part: Partial<Settings>, label?: string) => void; onRate: (rate: number) => void; onCurrency: (currency: string) => void }) {
+  // This stands on the page twice, in the sheet and among the panels of a phone.
+  const id = useId();
   const { from, until, pause, weekdays, leaveOut } = settings;
   const times = (list: readonly number[]) =>
     list.map((minutes) => (
@@ -125,9 +128,9 @@ export function Hours({ words, settings, daysOff, rate, currency, onSettings, on
         </span>
       </label>
       <div className="money">
-        <label htmlFor="rate">One hour of one person costs</label>
+        <label htmlFor={`${id}-rate`}>One hour of one person costs</label>
         <div className="row">
-          <NumberField id="rate" label="Cost of an hour" value={rate} min={0} max={100_000} onChange={onRate} />
+          <NumberField id={`${id}-rate`} label="Cost of an hour" value={rate} min={0} max={100_000} onChange={onRate} />
           <select aria-label="Currency" translate="no" value={currency} onChange={(event) => onCurrency(event.currentTarget.value)}>
             {currencies.map((code) => (
               <option key={code} value={code}>

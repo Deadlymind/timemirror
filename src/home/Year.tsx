@@ -37,7 +37,7 @@ export function Year({ out }: { out: ReadonlySet<string> }) {
           <NumberSlider label="One piece has at least" unit="minutes" value={least} min={30} max={240} step={15} onChange={setLeast} />
         </div>
         <p className="year-sum" role="status" translate="no">
-          <strong style={{ fontWeight: Math.round(250 + 650 * (totals.then.whole / totals.capacity)) }}>{words.hoursText(totals.then.whole)}</strong>
+          <strong style={{ fontWeight: Math.round(250 + 650 * (totals.after.whole / totals.capacity)) }}>{words.hoursText(totals.after.whole)}</strong>
           <span>{t("of {hours} working hours are left in such pieces.", { hours: words.number(totals.capacity / 60) })}</span>
         </p>
       </div>

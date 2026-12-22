@@ -56,13 +56,13 @@ export function Days({ words, days, settings, chosen, onDay }: { words: Words; d
                   </svg>
                 </td>
                 <td className="figure" translate="no">
-                  {words.duration(day.then.busy)}
+                  {words.duration(day.after.busy)}
                 </td>
                 <td className="figure" translate="no">
-                  {words.duration(day.then.whole)}
+                  {words.duration(day.after.whole)}
                 </td>
                 <td className="figure" translate="no">
-                  {words.duration(day.then.longest)}
+                  {words.duration(day.after.longest)}
                 </td>
               </tr>
             );

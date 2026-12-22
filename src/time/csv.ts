@@ -20,7 +20,7 @@ export const dayHeadings = ["Date", "Event count", "Booked minutes", "Projected 
 
 /** One line per working day. No titles. */
 export const daysTable = (days: readonly Day[], t: (key: string) => string): string =>
-  table([dayHeadings.map((key) => t(key)), ...days.filter((day) => day.works).map(({ day, entries, now, then }) => [isoDate(day), entries.length, now.busy, then.busy, now.busy - then.busy, now.whole, then.whole])]);
+  table([dayHeadings.map((key) => t(key)), ...days.filter((day) => day.works).map(({ day, entries, now, after }) => [isoDate(day), entries.length, now.busy, after.busy, now.busy - after.busy, now.whole, after.whole])]);
 
 export type Line = "day" | "month" | "all";
 /** Hours with two decimals, the way they go on an invoice. */

@@ -1,5 +1,5 @@
 // Lays meetings over days and adds up: as the calendar is ("now") and as it
-// would be with the changes the visitor tries out ("then").
+// would be with the changes the visitor tries out ("after").
 import { type Placed, type Settings, type WhatIf, daysOfMeeting, endAfter, windowsOf } from "./calendar";
 import { DAY, mondayOf, type Range, weekdayOf } from "./clock";
 import { inside, join, lengthOf, type Measure, measure, type Span } from "./pieces";
@@ -9,7 +9,7 @@ export type Entry = {
   placed: Placed;
   now: Span;
   /** Null when it would not take place, or would end before this day. */
-  then: Span | null;
+  after: Span | null;
 };
 export type Day = {
   day: number;
@@ -19,7 +19,7 @@ export type Day = {
   off: boolean;
   entries: Entry[];
   now: Measure;
-  then: Measure;
+  after: Measure;
 };
 
 export function analyse(placed: readonly Placed[], [from, until]: Range, settings: Settings, whatIf: WhatIf, daysOff: ReadonlySet<number>): Day[] {
@@ -34,7 +34,7 @@ export function analyse(placed: readonly Placed[], [from, until]: Range, setting
       const zero = day * DAY;
       const starts = Math.max(0, one.meeting.start - zero);
       const ends = end === undefined ? -1 : Math.min(DAY, end - zero);
-      entries[day - from].push({ placed: one, now: [starts, Math.min(DAY, one.meeting.end - zero)], then: ends > starts ? [starts, ends] : null });
+      entries[day - from].push({ placed: one, now: [starts, Math.min(DAY, one.meeting.end - zero)], after: ends > starts ? [starts, ends] : null });
     }
   }
   return entries.map((list, index) => {
@@ -43,9 +43,9 @@ export function analyse(placed: readonly Placed[], [from, until]: Range, setting
     // A day that is not worked has no free pieces either: it is not time to plan with.
     const open = works.has(weekdayOf(day)) && !(off && settings.leaveOut);
     const now = measure(list.map((entry) => entry.now), open ? windows : [], settings.least);
-    const same = list.every(({ now: before, then: after }) => after && before[1] === after[1]);
-    const then = same ? now : measure(list.flatMap((entry) => (entry.then ? [entry.then] : [])), open ? windows : [], settings.least);
-    return { day, works: open, off, entries: list, now, then };
+    const same = list.every(({ now: before, after }) => after && before[1] === after[1]);
+    const after = same ? now : measure(list.flatMap((entry) => (entry.after ? [entry.after] : [])), open ? windows : [], settings.least);
+    return { day, works: open, off, entries: list, now, after };
   });
 }
 
@@ -68,7 +68,7 @@ export type Totals = {
   /** Minutes of meetings outside the working hours. */
   outside: number;
   now: Sum;
-  then: Sum;
+  after: Sum;
 };
 
 const add = (sum: Sum, day: Measure) => {
@@ -86,7 +86,7 @@ export function totalsOf(days: readonly Day[], settings: Settings): Totals {
   const perDay = lengthOf(windows);
   const weekdays = new Set(settings.weekdays);
   const seen = new Set<Placed>();
-  const totals: Totals = { meetings: 0, capacity: 0, workdays: 0, daysOff: 0, overlap: 0, outside: 0, now: nothing(), then: nothing() };
+  const totals: Totals = { meetings: 0, capacity: 0, workdays: 0, daysOff: 0, overlap: 0, outside: 0, now: nothing(), after: nothing() };
   for (const day of days) {
     if (day.off && weekdays.has(weekdayOf(day.day))) totals.daysOff += 1;
     if (!day.works) continue;
@@ -101,7 +101,7 @@ export function totalsOf(days: readonly Day[], settings: Settings): Totals {
     totals.workdays += 1;
     totals.capacity += perDay;
     add(totals.now, day.now);
-    add(totals.then, day.then);
+    add(totals.after, day.after);
   }
   totals.meetings = seen.size;
   return totals;
@@ -161,7 +161,7 @@ export function seriesOf(days: readonly Day[], settings: Settings): Series[] {
   return [...all.values()].map(({ seen, ...series }) => ({ ...series, times: seen.size, people: Math.max(1, Math.round(series.personMinutes / Math.max(1, series.minutes))) }));
 }
 
-export type Week = { monday: number; capacity: number; now: Sum; then: Sum };
+export type Week = { monday: number; capacity: number; now: Sum; after: Sum };
 
 /** Adds the days up week by week. */
 export function weeksOf(days: readonly Day[], settings: Settings): Week[] {
@@ -171,13 +171,13 @@ export function weeksOf(days: readonly Day[], settings: Settings): Week[] {
     const monday = mondayOf(day.day);
     let week = weeks.at(-1);
     if (week?.monday !== monday) {
-      week = { monday, capacity: 0, now: nothing(), then: nothing() };
+      week = { monday, capacity: 0, now: nothing(), after: nothing() };
       weeks.push(week);
     }
     if (!day.works) continue;
     week.capacity += perDay;
     add(week.now, day.now);
-    add(week.then, day.then);
+    add(week.after, day.after);
   }
   return weeks;
 }
@@ -187,10 +187,10 @@ export const SLOT = 15;
 /** How often a quarter of an hour is taken, or part of a free piece: 0 never, 1 always. */
 export type Habit = { weekday: number; days: number; taken: number[]; free: number[] };
 
-const spansOf = (day: Day, side: "now" | "then"): Span[] => day.entries.flatMap((entry) => entry[side] ? [entry[side] as Span] : []);
+const spansOf = (day: Day, side: "now" | "after"): Span[] => day.entries.flatMap((entry) => entry[side] ? [entry[side] as Span] : []);
 
 /** What an ordinary Monday, Tuesday and so on looks like. */
-export function habitsOf(days: readonly Day[], weekdays: readonly number[], side: "now" | "then" = "now"): Habit[] {
+export function habitsOf(days: readonly Day[], weekdays: readonly number[], side: "now" | "after" = "now"): Habit[] {
   return weekdays.map((weekday) => {
     const mine = days.filter((day) => day.works && weekdayOf(day.day) === weekday);
     const taken: number[] = Array(DAY / SLOT).fill(0);

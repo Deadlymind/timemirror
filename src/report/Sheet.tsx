@@ -51,8 +51,8 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
   if (!typical)
     rings.forEach((day, index) => {
       const ring = ringOf(index, count, open);
-      for (const piece of day.then.pieces) light(whites, piece, ring, sweep, linesFor(ring));
-      for (const piece of day.then.crumbs) light(crumbs, piece, ring, sweep, 1);
+      for (const piece of day.after.pieces) light(whites, piece, ring, sweep, linesFor(ring));
+      for (const piece of day.after.crumbs) light(crumbs, piece, ring, sweep, 1);
     });
   const right = 1060;
   const width = sheet.width - right - 70;
@@ -70,6 +70,7 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
 
   return (
     <svg xmlns="http://www.w3.org/2000/svg" className="sheet" viewBox={`0 0 ${sheet.width} ${sheet.height}`} width={sheet.width} height={sheet.height} style={{ fontVariantNumeric: "tabular-nums" }} direction="ltr" data-user-content="">
+      <title>{periodName(words, period, range)}</title>
       <rect width={sheet.width} height={sheet.height} fill="#f4f2f8" />
       <rect y={540} width={sheet.width} height={sheet.height - 540} fill="#e4dff1" />
       <rect y={538.5} width={sheet.width} height={3} fill={ink} />
@@ -113,7 +114,7 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
               );
             })
           : rings.flatMap((day, index) =>
-              day.entries.flatMap(({ placed, then }) => (then ? solid(then, ringOf(index, count, open), sweep).map(({ hour, d }) => <path key={`${day.day}/${placed.meeting.start}/${placed.turn}/${placed.key}/${hour}`} d={d} fill={lit[hour]} />) : [])),
+              day.entries.flatMap(({ placed, after }) => (after ? solid(after, ringOf(index, count, open), sweep).map(({ hour, d }) => <path key={`${day.day}/${placed.meeting.start}/${placed.turn}/${placed.key}/${hour}`} d={d} fill={lit[hour]} />) : [])),
             )}
         <path d={`M${-radius.edge} 0H${radius.edge}`} stroke={cream} strokeWidth={3} />
         {[6, 9, 12, 15, 18, 21].map((hour) => {
@@ -138,10 +139,10 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
           {t("in meetings")}
         </text>
         <text y={-18} textAnchor="middle" style={text(94, 700, "#f1eefa", { letterSpacing: "-0.02em" })}>
-          {words.hours(totals.then.busy).value}
+          {words.hours(totals.after.busy).value}
         </text>
         <text y={80} textAnchor="middle" style={text(94, 700, "#f1eefa", { letterSpacing: "-0.02em" })}>
-          {words.hours(totals.then.whole).value}
+          {words.hours(totals.after.whole).value}
         </text>
         <text y={120} textAnchor="middle" style={text(24, 450, "#f1eefa")}>
           {t("left in one piece")}
@@ -154,11 +155,11 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
       <text x={right} y={164} style={text(31, 450)}>
         {periodName(words, period, range)}
       </text>
-      {figure(290, words.hoursText(totals.then.busy), t("in meetings, {percent} of the working hours", { percent: words.percent(totals.capacity ? totals.then.busy / totals.capacity : 0) }), 800)}
-      {figure(430, words.hoursText(totals.then.whole), t("left in pieces of at least {length}", { length: words.duration(settings.least) }), 800)}
+      {figure(290, words.hoursText(totals.after.busy), t("in meetings, {percent} of the working hours", { percent: words.percent(totals.capacity ? totals.after.busy / totals.capacity : 0) }), 800)}
+      {figure(430, words.hoursText(totals.after.whole), t("left in pieces of at least {length}", { length: words.duration(settings.least) }), 800)}
       {changed ? (
         <text x={right} y={508} style={text(27, 600, "#8e4a86")}>
-          {t("Planned change: {hours} fewer in meetings", { hours: words.hoursText(totals.now.busy - totals.then.busy) })}
+          {t("Planned change: {hours} fewer in meetings", { hours: words.hoursText(totals.now.busy - totals.after.busy) })}
         </text>
       ) : null}
 
@@ -194,7 +195,7 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
         </text>
       ) : null}
 
-      <svg x={70} y={1036} width={sheet.width - 140} height={104} viewBox={`0 -480 ${load.days.length} 980`} preserveAspectRatio="none">
+      <svg x={70} y={1036} width={sheet.width - 140} height={104} viewBox={`0 -480 ${load.days.length} 980`} preserveAspectRatio="none" aria-hidden="true">
         <rect y={-480} width={load.days.length} height={480} fill={night.above} />
         <rect width={load.days.length} height={500} fill={night.below} />
         {field.above.map(({ hour, d }) => (

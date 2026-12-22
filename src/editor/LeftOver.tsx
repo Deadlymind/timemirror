@@ -33,12 +33,12 @@ export type LeftOverProps = {
 export function LeftOver({ words, totals, ofYear, weeks, range, least, whatIf, changed, series, hidden, onLeast, onCut, onChange, onReset, onWeek }: LeftOverProps) {
   const breakers = useMemo(() => [...series].filter(({ breaks }) => breaks > 0).sort((a, b) => b.breaks - a.breaks).slice(0, 4), [series]);
   const names = useMemo(() => new Map(series.map((one) => [one.key, shown(one)])), [series]);
-  const back = ofYear.now.busy - ofYear.then.busy;
-  const more = ofYear.then.whole - ofYear.now.whole;
+  const back = ofYear.now.busy - ofYear.after.busy;
+  const more = ofYear.after.whole - ofYear.now.whole;
   const titled = (key: string, index: number) => (hidden ? t("Meeting {number}", { number: words.number(index + 1) }) : (names.get(key) ?? key));
 
   const line = (label: string, pick: (sum: Sum) => string) => {
-    const [before, after] = [pick(totals.now), pick(totals.then)];
+    const [before, after] = [pick(totals.now), pick(totals.after)];
     return (
       <div>
         <dt>{label}</dt>
@@ -124,8 +124,8 @@ function Weeks({ words, weeks, range, onWeek }: { words: Words; weeks: readonly 
         preserveAspectRatio="none"
         role="img"
         aria-label={t("Hours in one piece per week, from {least} to {most}", {
-          least: words.hoursText(Math.min(...weeks.filter(({ capacity }) => capacity > 0).map(({ then }) => then.whole), most)),
-          most: words.hoursText(Math.max(0, ...weeks.map(({ then }) => then.whole))),
+          least: words.hoursText(Math.min(...weeks.filter(({ capacity }) => capacity > 0).map(({ after }) => after.whole), most)),
+          most: words.hoursText(Math.max(0, ...weeks.map(({ after }) => after.whole))),
         })}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
@@ -133,12 +133,12 @@ function Weeks({ words, weeks, range, onWeek }: { words: Words; weeks: readonly 
         }}
       >
         {chosen >= 0 ? <rect className="weeks-chosen" x={chosen} y={-height * 0.8} width={wide} height={height * 1.8} /> : null}
-        {weeks.map(({ monday, now, then }, index) => (
+        {weeks.map(({ monday, now, after }, index) => (
           <g key={monday}>
             <rect className="was" x={index + 0.14} width={0.72} y={-tall(now.busy)} height={tall(now.busy)} />
-            <rect className="busy" x={index + 0.14} width={0.72} y={-tall(then.busy)} height={tall(then.busy)} />
-            <rect className="whole" x={index + 0.14} width={0.72} y={0} height={tall(then.whole)} />
-            <rect className="then" x={index + 0.14} width={0.72} y={tall(Math.min(now.whole, then.whole))} height={tall(Math.max(0, then.whole - now.whole))} />
+            <rect className="busy" x={index + 0.14} width={0.72} y={-tall(after.busy)} height={tall(after.busy)} />
+            <rect className="whole" x={index + 0.14} width={0.72} y={0} height={tall(after.whole)} />
+            <rect className="then" x={index + 0.14} width={0.72} y={tall(Math.min(now.whole, after.whole))} height={tall(Math.max(0, after.whole - now.whole))} />
           </g>
         ))}
         <path d={`M0 0H${weeks.length}`} className="weeks-line" />

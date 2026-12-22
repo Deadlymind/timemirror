@@ -121,12 +121,12 @@ describe("what if", () => {
   });
   it("shortens overlapping meetings one by one", () => {
     const { totals } = look([calendar([meeting("A", monday, 9, 10), meeting("B", monday, 9, 10.5)])], {}, only({}, 15));
-    expect([totals.now.busy, totals.then.busy]).toEqual([90, 75]);
+    expect([totals.now.busy, totals.after.busy]).toEqual([90, 75]);
   });
   it("halves, skips and takes out", () => {
-    expect(look(twice, {}, only({ weekly: "half" }), month).totals.then.busy).toBe(90);
-    expect(look(twice, {}, only({ weekly: "alternate" }), month).totals.then.busy).toBe(90);
-    expect(look(twice, {}, only({ weekly: "out" }), month).totals.then.busy).toBe(30);
+    expect(look(twice, {}, only({ weekly: "half" }), month).totals.after.busy).toBe(90);
+    expect(look(twice, {}, only({ weekly: "alternate" }), month).totals.after.busy).toBe(90);
+    expect(look(twice, {}, only({ weekly: "out" }), month).totals.after.busy).toBe(30);
   });
   it("lets the change of one meeting win over the cut for all", () => {
     const { placed } = gather(twice);
@@ -136,7 +136,7 @@ describe("what if", () => {
   it("gives back exactly what a meeting breaks up when it goes", () => {
     const { totals } = look(sampleCalendars(), {}, only({ "daily stand-up": "out" }), rangeOf({ kind: "year", day: sampleDay }));
     const { series } = look(sampleCalendars(), {}, asItIs, rangeOf({ kind: "year", day: sampleDay }));
-    expect(totals.then.whole - totals.now.whole).toBe(series.find(({ key }) => key === "daily stand-up")?.breaks);
+    expect(totals.after.whole - totals.now.whole).toBe(series.find(({ key }) => key === "daily stand-up")?.breaks);
   });
 });
 

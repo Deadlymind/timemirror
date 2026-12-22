@@ -127,24 +127,6 @@ html:not([lang="en"]) .hero h1 {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.16em;
 }
-.back {
-  display: grid;
-  min-height: 74px;
-  line-height: 1.15;
-}
-.back strong {
-  font-size: clamp(30px, 2.9vw, 42px);
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  font-variation-settings: "slnt" -12;
-}
-.back button {
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  font-weight: 600;
-  min-height: 30px;
-}
-
 /* ---- The other grounds: each section has its hour ---- */
 .year,
 .longer,
@@ -214,16 +196,6 @@ html:not([lang="en"]) .hero h1 {
   line-height: 0.85;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-}
-.slider {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0 12px;
-}
-.slider label {
-  grid-column: 1 / -1;
-  font-weight: 650;
 }
 .year .number {
   background: transparent;
@@ -361,25 +333,7 @@ button[aria-pressed="true"] .pier-name {
   line-height: 1.2;
 }
 .dearest .number,
-.dearest .select {
-  border-color: currentColor;
-  background: transparent;
-  color: inherit;
-}
-.select {
-  min-height: 44px;
-  padding: 4px 8px;
-  border: 2px solid var(--edge);
-  border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
-}
-.select option {
-  background: var(--paper);
-  color: var(--ink);
-}
-.dearest figure {
+.dearest .dearest figure {
   margin-top: 30px;
 }
 .tally {

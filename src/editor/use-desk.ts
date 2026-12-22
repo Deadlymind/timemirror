@@ -69,9 +69,9 @@ export function useFindings(now: Desk, period: Period, filter: string) {
   }, [wanted, gathered, lang]);
 
   const load = useMemo(() => {
-    const whole = loadOf(year, "then");
+    const whole = loadOf(year, "after");
     if (!matches) return whole;
-    const only = loadOf(year.map((day) => ({ ...day, entries: day.entries.filter(({ placed }) => matches(placed.key)) })), "then");
+    const only = loadOf(year.map((day) => ({ ...day, entries: day.entries.filter(({ placed }) => matches(placed.key)) })), "after");
     return only;
   }, [year, matches]);
 
@@ -79,7 +79,7 @@ export function useFindings(now: Desk, period: Period, filter: string) {
   const ofYear = useMemo(() => totalsOf(year, settings), [year, settings]);
   const series = useMemo(() => seriesOf(days, settings), [days, settings]);
   const weeks = useMemo(() => weeksOf(year, settings), [year, settings]);
-  const typical = useMemo(() => (until - from > 7 ? habitsOf(days, settings.weekdays, "then") : undefined), [days, settings, from, until]);
+  const typical = useMemo(() => (until - from > 7 ? habitsOf(days, settings.weekdays, "after") : undefined), [days, settings, from, until]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rules find the names of the sample in the language on screen
   const groupOf = useMemo<(placed: Placed) => number>(() => sorter(groups, calendars.map(called), shown), [groups, calendars, lang]);

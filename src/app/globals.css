@@ -208,6 +208,35 @@ main:focus {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+.select {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.select {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 2px solid var(--edge);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+.select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 12px;
+}
+.slider label {
+  grid-column: 1 / -1;
+  font-weight: 650;
+}
 input[type="range"] {
   --fill: 50%;
   appearance: none;
@@ -240,6 +269,25 @@ input[type="range"]::-moz-range-thumb {
   border: 0;
   border-radius: 3px;
   background: currentColor;
+}
+
+/* What a change is worth: leaning, because it has not happened. */
+.back {
+  display: grid;
+  min-height: 74px;
+  line-height: 1.15;
+}
+.back strong {
+  font-size: clamp(30px, 2.9vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  font-variation-settings: "slnt" -12;
+}
+.back button {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  font-weight: 600;
+  min-height: 30px;
 }
 
 .sr {

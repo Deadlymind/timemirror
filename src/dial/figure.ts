@@ -65,7 +65,7 @@ export type Load = {
 };
 
 /** Boils the days of a year down to what the ring of rays and the field show. */
-export function loadOf(days: readonly Day[], side: "now" | "then" = "now"): Load {
+export function loadOf(days: readonly Day[], side: "now" | "after" = "now"): Load {
   return {
     days: days.map((day) => {
       const minutes = new Map<number, number>();
@@ -157,7 +157,7 @@ export function columns(days: Load["days"], width = 0.74): { above: Colours; bel
 export function columnsOf(day: Day): { above: Colours; below: Colours } {
   const above = new Paint();
   const below = new Paint();
-  for (const { then } of day.entries) if (then) for (const { hour, span } of byHour(then)) above.add(hour, `M${span[0]} 1h${span[1] - span[0]}v10h${span[0] - span[1]}z`);
-  for (const piece of day.then.pieces) for (const { hour, span } of byHour(piece)) for (const y of [15, 18, 21]) below.add(hour, `M${span[0] + (span[0] === piece[0] ? 4 : 0)} ${y}H${span[1] - (span[1] === piece[1] ? 4 : 0)}`);
+  for (const { after } of day.entries) if (after) for (const { hour, span } of byHour(after)) above.add(hour, `M${span[0]} 1h${span[1] - span[0]}v10h${span[0] - span[1]}z`);
+  for (const piece of day.after.pieces) for (const { hour, span } of byHour(piece)) for (const y of [15, 18, 21]) below.add(hour, `M${span[0] + (span[0] === piece[0] ? 4 : 0)} ${y}H${span[1] - (span[1] === piece[1] ? 4 : 0)}`);
   return { above: above.done(), below: below.done() };
 }

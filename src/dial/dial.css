@@ -183,6 +183,13 @@
   max-width: 24cqw;
   text-wrap: balance;
 }
+.dial-centre .says.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.dial-centre .says.quiet {
+  color: #b9b4d6;
+}
 .dial-centre > :first-child .says {
   max-width: 21cqw;
   margin-bottom: 1.1cqw;

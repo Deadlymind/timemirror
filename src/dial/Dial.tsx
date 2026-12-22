@@ -240,7 +240,7 @@ function Wheel({ load, words, turn }: { load: Load; words: Words; turn: number }
 }
 
 /** The meetings of each day above the line, and its free pieces below. */
-function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHover }: Pick<DialProps, "days" | "open" | "settings" | "picked" | "matches" | "out" | "titleOf" | "onHover"> & { fold: { key: string; by: number } | null }) {
+function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHover }: Pick<DialProps, "days" | "settings" | "picked" | "matches" | "out" | "titleOf" | "onHover"> & { open: number; fold: { key: string; by: number } | null }) {
   const { from, until } = settings;
   const sweep = useMemo(() => sweepOf({ from, until }), [from, until]);
   const shapes = useMemo(() => {
@@ -250,8 +250,8 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
     days.forEach((day, index) => {
       const ring = ringOf(index, days.length, open);
       const lines = linesFor(ring);
-      for (const piece of day.then.pieces) light(whole, piece, ring, sweep, lines);
-      for (const piece of day.then.crumbs) light(crumbs, piece, ring, sweep, 1);
+      for (const piece of day.after.pieces) light(whole, piece, ring, sweep, lines);
+      for (const piece of day.after.crumbs) light(crumbs, piece, ring, sweep, 1);
       for (const entry of [...day.entries].sort((a, b) => byStart(a.now, b.now))) {
         const list = series.get(entry.placed.key) ?? [];
         list.push({ entry, day: day.day, ring });
@@ -281,8 +281,8 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
             <g className="dial-fold" style={{ transform: `scaleY(${by.toFixed(3)})` }}>
               {list.map(({ entry, day, ring }) => {
                 // Taken out, the whole block lies below the line. Shortened, only the end of it does.
-                const stands = gone ? entry.now : entry.then;
-                const cut = gone ? [] : without([entry.now], entry.then ? [entry.then] : []);
+                const stands = gone ? entry.now : entry.after;
+                const cut = gone ? [] : without([entry.now], entry.after ? [entry.after] : []);
                 return (
                   <g key={`${day}/${entry.now[0]}/${entry.placed.turn}`} onPointerEnter={() => onHover?.({ key, entry, day })} onPointerLeave={() => onHover?.(null)}>
                     {stands ? solid(stands, ring, sweep).map(({ hour, d }) => <path key={hour} d={d} fill={sky[hour]} stroke={isNight(hour) ? lit[hour] : undefined} className="dial-block" />) : null}
@@ -302,7 +302,7 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
             const [inner, outer] = ringOf(open, days.length, open);
             const [a, b] = [sweep(entry.now[0]) + 1, sweep(entry.now[1]) - 0.6];
             const id = `name-${entry.placed.meeting.start}-${entry.placed.turn}`;
-            return entry.now[1] - entry.now[0] >= 25 && entry.then ? (
+            return entry.now[1] - entry.now[0] >= 25 && entry.after ? (
               <g key={id} className="dial-name">
                 <path id={id} d={curve((inner + outer) / 2 - 7, a, b)} fill="none" />
                 <text>
@@ -383,10 +383,10 @@ function Marks({ words, settings, days, habits, open, width, length }: Pick<Dial
             {day?.works && !quiet ? (
               <>
                 <text x={x} y={-9} className="roomy">
-                  {words.hours(day.then.busy).value}
+                  {words.hours(day.after.busy).value}
                 </text>
                 <text x={x} y={24} className="roomy under">
-                  {words.hours(day.then.whole).value}
+                  {words.hours(day.after.whole).value}
                 </text>
               </>
             ) : null}

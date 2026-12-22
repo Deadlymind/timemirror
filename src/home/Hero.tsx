@@ -30,8 +30,8 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
   const turn = useCallback((next: number) => setDay(Math.min(sampleRange[1] - 1, Math.max(sampleRange[0], next))), []);
   const go = (by: number) => turn(step({ kind: "week", day }, by).day);
 
-  const back = totals.now.busy - totals.then.busy;
-  const more = totals.then.whole - totals.now.whole;
+  const back = totals.now.busy - totals.after.busy;
+  const more = totals.after.whole - totals.now.whole;
   const address = `/editor/#day=${isoDate(day)}${[...out].map((key) => `&out=${encodeURIComponent(key)}`).join("")}`;
   const changed = out.size > 0;
   const title = t("Week {number}", { number: words.number(weekOf(day)) });
@@ -52,7 +52,7 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
           out={out}
           arrives
           label={t("Week of the year")}
-          valueText={`${title}, ${words.range(range)}: ${t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(sum.then.busy), whole: words.hoursText(sum.then.whole) })}`}
+          valueText={`${title}, ${words.range(range)}: ${t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(sum.after.busy), whole: words.hoursText(sum.after.whole) })}`}
           onTurn={turn}
           onHover={setHover}
           onPick={(key) => onFold(key, !out.has(key))}
@@ -76,14 +76,14 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
             <>
               <p>
                 <span className="says">{t("in meetings")}</span>
-                <span className="figure" style={{ fontWeight: weight(sum.then.busy / Math.max(1, sum.capacity)), ...lean }}>
-                  {words.hours(sum.then.busy).value}
+                <span className="figure" style={{ fontWeight: weight(sum.after.busy / Math.max(1, sum.capacity)), ...lean }}>
+                  {words.hours(sum.after.busy).value}
                   <small>{words.hours(0).unit}</small>
                 </span>
               </p>
               <p>
-                <span className="figure" style={{ fontWeight: weight(sum.then.whole / Math.max(1, sum.capacity)), ...lean }}>
-                  {words.hours(sum.then.whole).value}
+                <span className="figure" style={{ fontWeight: weight(sum.after.whole / Math.max(1, sum.capacity)), ...lean }}>
+                  {words.hours(sum.after.whole).value}
                   <small>{words.hours(0).unit}</small>
                 </span>
                 <span className="says">{t("left in one piece")}</span>

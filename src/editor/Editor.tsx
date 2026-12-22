@@ -15,6 +15,7 @@ import { asItIs } from "@/time/calendar";
 import { isoDate, type Kind, mondayOf, monthOf, rangeOf, step, weekdayOf, weekOf, yearOf } from "@/time/clock";
 import { daysTable, groupsTable, type Line } from "@/time/csv";
 import { calendarFiles } from "@/time/reader";
+import { DialMark, LeftMark, PlannedMark } from "@/ui/marks";
 import { Pop } from "@/ui/Pop";
 import { useLocale } from "@/use-locale";
 import { called, shown, weight, wordsIn } from "@/words";
@@ -359,7 +360,7 @@ export function Editor() {
             out={out}
             titleOf={single ? (entry) => titleOf(entry.placed.key, entry.placed.meeting) : undefined}
             label={name}
-            valueText={`${name}: ${t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(totals.then.busy), whole: words.hoursText(totals.then.whole) })}`}
+            valueText={`${name}: ${t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(totals.after.busy), whole: words.hoursText(totals.after.whole) })}`}
             onTurn={(day) => go(period.kind === "week" ? mondayOf(day) : day)}
             onHover={setHover}
             onPick={(key) => setPicked(picked === key ? null : key)}
@@ -383,14 +384,14 @@ export function Editor() {
               <>
                 <p>
                   <span className="says">{t("in meetings")}</span>
-                  <span className="figure" style={{ fontWeight: weight(totals.then.busy / Math.max(1, totals.capacity)), ...lean }}>
-                    {words.hours(totals.then.busy).value}
+                  <span className="figure" style={{ fontWeight: weight(totals.after.busy / Math.max(1, totals.capacity)), ...lean }}>
+                    {words.hours(totals.after.busy).value}
                     <small>{words.hours(0).unit}</small>
                   </span>
                 </p>
                 <p>
-                  <span className="figure" style={{ fontWeight: weight(totals.then.whole / Math.max(1, totals.capacity)), ...lean }}>
-                    {words.hours(totals.then.whole).value}
+                  <span className="figure" style={{ fontWeight: weight(totals.after.whole / Math.max(1, totals.capacity)), ...lean }}>
+                    {words.hours(totals.after.whole).value}
                     <small>{words.hours(0).unit}</small>
                   </span>
                   <span className="says">{t("left in one piece")}</span>
@@ -510,14 +511,14 @@ export function Editor() {
       <nav className="deck" aria-label="Panels">
         {(
           [
-            ["dial", "Dial", Clock],
-            ["planned", "Planned", CalendarDays],
-            ["left", "Left over", Undo2],
-            ["filters", "Filters", SlidersHorizontal],
+            ["dial", "Dial", <DialMark key="dial" />],
+            ["planned", "Planned", <PlannedMark key="planned" />],
+            ["left", "Left over", <LeftMark key="left" />],
+            ["filters", "Filters", <SlidersHorizontal key="filters" size={23} strokeWidth={2} aria-hidden="true" />],
           ] as const
-        ).map(([one, title, Icon]) => (
+        ).map(([one, title, mark]) => (
           <button key={one} type="button" aria-pressed={panel === one} onClick={() => setPanel(one)}>
-            <Icon size={21} strokeWidth={2} aria-hidden="true" />
+            {mark}
             <span>{title}</span>
           </button>
         ))}

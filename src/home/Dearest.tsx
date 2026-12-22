@@ -60,7 +60,7 @@ export function Dearest() {
       <figure>
         <div className="tally" dir="ltr" aria-hidden="true">
           {parts.map(({ count, d }, index) => (
-            <svg key={["spring", "summer", "autumn", "winter"][index]} viewBox={`0 0 ${count} ${dearest.people}`} preserveAspectRatio="none">
+            <svg key={["spring", "summer", "autumn", "winter"][index]} viewBox={`0 0 ${count} ${dearest.people}`} preserveAspectRatio="none" aria-hidden="true">
               <path d={d} />
             </svg>
           ))}
