@@ -9,5 +9,5 @@ export const guide = {
   ],
   question: "What does the calendar measure?",
   answer:
-    "It shows scheduled time. Overlapping events count once when measuring occupied time.",
+    "It shows how much time your events take up. When events overlap, the time they share counts only once.",
 } as const;

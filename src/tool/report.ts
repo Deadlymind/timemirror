@@ -80,7 +80,7 @@ export function demo() {
     if (d % 5 === 3) put("Portfolio review", 660, 60);
     if (w === 0 || w === 2) put("Sprint planning", 780, 90);
     if (d % 3 !== 0) put("Client call", 885, 45);
-    if (d % 4 === 0) put("Design crit", 975, 60);
+    if (d % 4 === 0) put("Design review", 975, 60);
   }
   return events;
 }

@@ -122,7 +122,9 @@ function parseCalendar(raw: string, limitYear: number) {
     }
   }
   if (!meetings.length)
-    throw new CalendarError("No timed, busy events found. Try a calendar with meetings.");
+    throw new CalendarError(
+      "We couldn’t find any timed events marked as busy. Try a calendar with meetings.",
+    );
   return {
     meetings: meetings.sort((a, b) => a.start - b.start),
     ignored,

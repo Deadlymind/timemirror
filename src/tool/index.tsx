@@ -93,7 +93,7 @@ export default function TimeMirror() {
     warn("");
     try {
       if (f.size > 8 * 1024 * 1024)
-        throw new CalendarError("Choose an .ics calendar under 8 MB.");
+        throw new CalendarError("Choose an .ics file no larger than 8 MB.");
       const { readCalendar } = await import("./import");
       const now = new Date().getFullYear(),
         limit = now + 1;
@@ -371,8 +371,9 @@ export default function TimeMirror() {
             </div>
           </div>
           <p className="muted">
-            End events earlier, keeping at least five minutes. A whole gap
-            counts toward focus once it reaches your minimum.
+            The simulator shortens events without reducing them below five
+            minutes. If a free period meets your minimum, the whole period
+            counts as focus time.
           </p>
         </section>
       </div>
@@ -380,8 +381,8 @@ export default function TimeMirror() {
         <section className="panel tm-days">
           <h2>Day by day</h2>
           <p className="muted">
-            Booked time in your working hours. Compare each day before and
-            after.
+            Compare how much of each workday is booked before and after
+            shortening events.
           </p>
           <div className="tm-legend">
             <span>Current</span>
@@ -455,15 +456,16 @@ export default function TimeMirror() {
             <h3>How this is calculated</h3>
             <p translate="no">
               {t(
-                "Overlaps count once. Free gaps of {minutes} minutes or more currently total {time}, including workdays without events. The CSV contains daily totals without event titles.",
+                "Overlapping time counts only once. Free periods of at least {minutes} minutes currently add up to {time}, including workdays without events. The CSV contains daily totals without event titles.",
                 { minutes: format.number(opts.focus), time: duration(data.focus) },
               )}
             </p>
             <p>
-              Use one .ics file up to 8 MB. Events use your device’s local
-              clock. Unknown time zones are treated as local. All-day,
-              cancelled, transparent, zero-length and over-31-day events are
-              skipped. The import includes dates up to the end of next year.
+              Use one .ics file up to 8 MB. Events appear in your device’s local
+              time. Unknown time zones are treated as local. The import skips
+              all-day events, cancelled events and events marked as free. It
+              also skips events with no duration or lasting more than 31 days.
+              Events through the end of next year are included.
             </p>
           </section>
         </div>
