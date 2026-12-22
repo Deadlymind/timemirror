@@ -11,20 +11,28 @@ import { sampleCalendars, sampleDay } from "@/time/sample";
 export const sampleRange: Range = rangeOf({ kind: "year", day: sampleDay });
 const { placed, daysOff } = gather(sampleCalendars());
 
-const settingsWith = (least: number): Settings => ({ ...standard, least });
+function measured(out: ReadonlySet<string>, least: number) {
+  const settings: Settings = { ...standard, least };
+  const changes = new Map<string, Change>([...out].map((key) => [key, "out"]));
+  const days = analyse(placed, sampleRange, settings, out.size ? { ...asItIs, changes } : asItIs, daysOff);
+  return { out, least, settings, days, totals: totalsOf(days, settings), load: loadOf(days, "after") };
+}
+
+/** The year as it stands in the calendar. The whole page starts from it, so it is measured once. */
+const untouched = measured(new Set(), standard.least);
+/** The dial and the year below it show the same change, so the second one finds it here. */
+let last = untouched;
 
 /** The year with some meetings taken out, for pieces of at least `least` minutes. */
 export function useSample(out: ReadonlySet<string>, least: number) {
   return useMemo(() => {
-    const settings = settingsWith(least);
-    const changes = new Map<string, Change>([...out].map((key) => [key, "out"]));
-    const days = analyse(placed, sampleRange, settings, out.size ? { ...asItIs, changes } : asItIs, daysOff);
-    return { settings, days, totals: totalsOf(days, settings), load: loadOf(days, "after") };
+    if (!out.size && least === standard.least) return untouched;
+    if (last.out !== out || last.least !== least) last = measured(out, least);
+    return last;
   }, [out, least]);
 }
 
 /** The meetings that eat into the working year, the largest first. */
-const everything = analyse(placed, sampleRange, standard, asItIs, daysOff);
-export const sampleSeries = seriesOf(everything, standard)
+export const sampleSeries = seriesOf(untouched.days, standard)
   .filter(({ breaks }) => breaks > 0)
   .sort((a, b) => b.minutes - a.minutes);

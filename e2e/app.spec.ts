@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { archive } from "./archive";
-import { overflow, report, settle, shoot, sizes, standIn, untranslated, watch } from "./site";
+import { overflow, settle, shoot, sizes, standIn, untranslated, watch } from "./site";
 
 const event = (title: string, day: string, from: string, until: string, ...more: string[]) => ["BEGIN:VEVENT", `UID:${title}-${day}-${from}@example.com`, "DTSTAMP:20260101T000000Z", `DTSTART:${day}T${from}00Z`, `DTEND:${day}T${until}00Z`, `SUMMARY:${title}`, ...more, "END:VEVENT"].join("\r\n");
 const calendar = (name: string, ...events: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", `X-WR-CALNAME:${name}`, ...events, "END:VCALENDAR", ""].join("\r\n");
@@ -19,14 +19,10 @@ const kites = calendar(
 const file = (name: string, text: string | Uint8Array, mimeType = "text/calendar") => ({ name, mimeType, buffer: Buffer.from(text) });
 
 /** Waits until the page listens: the hand of the clock is only drawn once the scripts run. */
-const waits: string[] = [];
 const ready = async (page: Page, extra?: number) => {
   await settle(page, extra);
-  const from = Date.now();
   await expect(page.locator(".dial-now").first()).toBeAttached();
-  waits.push(`${Date.now() - from} ms ${test.info().title}`);
 };
-test.afterAll(() => report(`waits-${test.info().workerIndex}`, waits));
 const visit = async (page: Page, path: "/" | "/editor/", extra?: number) => {
   await page.goto(path);
   await ready(page, extra);
@@ -242,6 +238,7 @@ test.describe("editor", () => {
     await page.getByRole("button", { name: "Day", exact: true }).click();
     await settle(page, 200);
     expect(await list.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    await shoot(page, "laptop-day");
   });
 
   test("shows the button without scrolling, whatever the size of the window", async ({ page }) => {
@@ -541,6 +538,8 @@ test.describe("other widths and other words", () => {
         await settle(page, 1000);
         expect(await overflow(page), `${size} ${route}`).toEqual([]);
         await shoot(page, `long-${size}-${route.replaceAll("/", "") || "home"}`);
+        // The list still shows what everything costs.
+        if (size === "desktop" && route === "/editor/") expect(await page.locator(".planned .scroll").evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
       }
     }
   });
@@ -602,6 +601,9 @@ test("says so when there is nothing at an address", async ({ page }) => {
 test("every part of the first page, one after the other", async ({ page }) => {
   await page.setViewportSize(sizes.desktop);
   await visit(page, "/");
+  // Search engines read this, and nobody would see it missing.
+  const facts = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(JSON.parse(facts ?? "")).toMatchObject({ "@type": "WebApplication", name: "TimeMirror", offers: { price: "0" } });
   for (const part of ["year", "longer", "dearest", "where"]) {
     await page.locator(`section.${part}`).scrollIntoViewIfNeeded();
     await page.locator(`section.${part}`).evaluate((section) => section.scrollIntoView({ block: "start", behavior: "instant" }));

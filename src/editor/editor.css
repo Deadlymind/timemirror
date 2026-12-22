@@ -504,11 +504,31 @@
   font-weight: 650;
 }
 @media (min-width: 721px) {
+  /* Most languages have longer words than English, so their columns move together sooner. */
+  @container list (max-width: 760px) {
+    :where(html:not([lang="en"])) .pane .meetings :is(th, td) {
+      padding-inline: 5px;
+    }
+    :where(html:not([lang="en"])) .meetings thead th {
+      height: 44px;
+    }
+    :where(html:not([lang="en"])) .meetings thead th button {
+      line-height: 1;
+      text-align: inherit;
+      white-space: normal;
+    }
+    :where(html:not([lang="en"])) .meetings .strip {
+      min-width: 140px;
+    }
+    :where(html:not([lang="en"])) .meetings .what select {
+      width: 7em;
+    }
+  }
   @container list (max-width: 680px) {
-    .meetings {
+    .pane .meetings {
       font-size: 17px;
     }
-    .meetings :is(th, td) {
+    .pane .meetings :is(th, td) {
       padding-inline: 5px;
     }
     .meetings .name {
@@ -537,9 +557,6 @@
     }
   }
   @container list (max-width: 540px) {
-    .meetings :is(th, td) {
-      padding-inline: 3px;
-    }
     .meetings .times {
       display: none;
     }
@@ -547,10 +564,10 @@
       min-width: 100px;
     }
     .meetings .what select {
-      width: 5em;
+      width: 5.6em;
     }
     .meetings .number.small {
-      width: 2.3em;
+      width: 2.5em;
     }
   }
 }
