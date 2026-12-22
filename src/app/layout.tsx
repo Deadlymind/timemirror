@@ -7,7 +7,8 @@ import { product } from "./product";
 import "./globals.css";
 
 // The weight says how many hours something takes, the slant that it has not happened yet.
-const flux = Afacad_Flux({ subsets: ["latin", "latin-ext", "vietnamese"], axes: ["slnt"], display: "swap", variable: "--font-flux" });
+// Letters beyond the Latin ones are in files of their own, which load as soon as a text has one of them.
+const flux = Afacad_Flux({ subsets: ["latin"], axes: ["slnt"], display: "swap", variable: "--font-flux" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(product.url),

@@ -156,6 +156,7 @@ main:focus {
   line-height: 1.15;
   text-decoration: none;
   text-align: center;
+  text-wrap: balance;
   color: var(--ink);
   background: transparent;
   cursor: pointer;
@@ -270,6 +271,18 @@ input[type="range"]::-moz-range-thumb {
   border: 0;
   border-radius: 3px;
   background: currentColor;
+}
+/* The keys move the handle, so the ring is around that, and not over the words above it. */
+input[type="range"]:focus-visible {
+  outline: none;
+}
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+input[type="range"]:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* What a change is worth: leaning, because it has not happened. */

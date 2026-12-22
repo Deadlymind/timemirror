@@ -11,7 +11,7 @@
 :root:has(.desk) {
   /* The tools stay at the top, the line of what is left over at the bottom. */
   --k-toast-bottom: 82px;
-  scroll-padding-block: 72px 86px;
+  scroll-padding-block: 108px 86px;
 }
 .narrow-only {
   display: none;
@@ -346,9 +346,11 @@
     grid-template-rows: minmax(var(--above), auto) var(--sill) calc(var(--below) - var(--sill)) auto;
     overflow: clip;
   }
-  .dial-pane {
+  /* The column ends where the line of the other half has the room below the horizon under it. The dial cannot leave it. */
+  .dial-side {
     grid-area: 1 / 1 / 4 / 2;
-    align-self: start;
+  }
+  .dial-pane {
     isolation: isolate;
     position: sticky;
     z-index: 1;
@@ -720,7 +722,6 @@ button.group:hover .group-name {
   border: 2px solid var(--ink);
   border-radius: 6px;
   background: var(--paper);
-  scroll-margin-block: 72px 86px;
 }
 .group-details:focus {
   outline: none;
@@ -1112,6 +1113,15 @@ input[type="checkbox"] {
   .planned > header {
     padding: 8px 0 2px;
   }
+  .pane tbody :is(th, td) {
+    padding-block: 2px;
+  }
+  .pane .name {
+    min-height: 24px;
+  }
+  .strip {
+    margin-bottom: 3px;
+  }
 }
 
 /* A tablet and a phone: one below the other, the ground changes at the middle of the dial. */
@@ -1119,6 +1129,9 @@ input[type="checkbox"] {
   .plane {
     --top: 16px;
     grid-template-columns: minmax(0, 1fr);
+  }
+  .dial-side {
+    display: contents;
   }
   .dial-pane {
     padding: var(--top) 0 20px;
@@ -1141,10 +1154,10 @@ input[type="checkbox"] {
     grid-template-rows: auto auto var(--sill) auto;
   }
   .dial-pane {
-    grid-row: 1;
+    grid-area: 1 / 1;
   }
   .planned {
-    grid-row: 2;
+    grid-area: 2 / 1;
     padding-bottom: 26px;
   }
   .left-pane > header {
@@ -1152,28 +1165,17 @@ input[type="checkbox"] {
     padding-inline: var(--gutter);
   }
   .left {
-    grid-row: 4;
+    grid-area: 4 / 1;
     padding: 6px var(--gutter) 40px;
   }
-  /* The title and the week in one line, what they come to and the lists below. */
-  .planned > header {
-    align-items: center;
-  }
-  .planned .summary {
-    order: 1;
-    flex: 1 1 100%;
-  }
-  .planned .tabs {
-    order: 2;
-    flex: 1 1 100%;
-    margin-inline: -12px;
-  }
-  .pane .when {
-    margin-inline: auto -10px;
-    text-align: end;
+  /* Which week it is stands on the line that stays, so the list needs no words for it. */
+  .planned .when {
+    display: none;
   }
   .left-pane .when {
     order: 1;
+    margin-inline: auto -10px;
+    text-align: end;
   }
   .bar {
     flex-wrap: wrap;
@@ -1190,8 +1192,13 @@ input[type="checkbox"] {
 /* A phone: one thing at a time, chosen at the thumb. */
 @media (max-width: 720px) {
   :root:has(.desk) {
-    --k-toast-bottom: calc(72px + env(safe-area-inset-bottom));
+    --deck: calc(62px + env(safe-area-inset-bottom));
+    --k-toast-bottom: calc(var(--deck) + 10px);
     scroll-padding-block: 66px 76px;
+  }
+  /* The end of the page comes up from under the buttons at the thumb. */
+  :root:has(.desk) .site-foot {
+    padding-bottom: calc(26px + var(--deck));
   }
   .narrow-only {
     display: inline;
@@ -1201,7 +1208,6 @@ input[type="checkbox"] {
   }
   .desk {
     --bar: 56px;
-    --deck: calc(62px + env(safe-area-inset-bottom));
     min-height: calc(100svh - var(--head));
     padding-bottom: var(--deck);
   }
@@ -1216,11 +1222,11 @@ input[type="checkbox"] {
   .bar .btn.hours-button {
     display: none;
   }
-  /* The words matter more than the picture. */
-  .bar .open {
-    max-width: 104px;
+  /* The words of this button matter more than its picture. */
+  .bar .btn.open {
+    flex: 1 1 0;
     min-width: min-content;
-    padding: 3px 10px;
+    padding: 3px 8px;
     font-size: 18px;
     line-height: 1;
     white-space: normal;
@@ -1228,24 +1234,16 @@ input[type="checkbox"] {
   .bar .open svg {
     display: none;
   }
+  /* Here the picture says more than the first letters of a name. */
   .bar .btn.calendars-button {
-    flex: 1;
-    justify-content: flex-start;
-    gap: 7px;
-    padding-inline: 6px 2px;
-    container-type: inline-size;
+    width: 44px;
+    padding: 0;
   }
-  .bar .btn.quiet span {
-    max-width: none;
-  }
-  /* The picture alone says more than two letters of a word. */
-  @container (max-width: 78px) {
-    .bar .calendars-button span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
-    }
+  .bar .calendars-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
   .bar-end {
     gap: 0;
@@ -1302,7 +1300,8 @@ input[type="checkbox"] {
     --top: 58px;
     background: none;
   }
-  .plane > * {
+  .plane > :not(.dial-side),
+  .dial-pane {
     grid-area: 1 / 1;
     visibility: hidden;
     height: 0;
@@ -1324,6 +1323,12 @@ input[type="checkbox"] {
   }
   .dial-pane .when p {
     inset-inline-start: 14px;
+  }
+  .when-sample {
+    font-variation-settings: "slnt" -12;
+  }
+  .pane .when-sample {
+    display: none;
   }
   .dial-pane .steps {
     inset-inline-end: 4px;
@@ -1410,7 +1415,7 @@ input[type="checkbox"] {
   .meetings tbody {
     display: block;
   }
-  .meetings .cell-name {
+  :is(.meetings, .days) .cell-name {
     display: inline;
     color: var(--muted);
   }
@@ -1478,18 +1483,31 @@ input[type="checkbox"] {
   .meetings .what select {
     width: 7.4em;
   }
-  .pane .days {
-    font-size: 17px;
+  /* A day is a sheet as well: its hours from edge to edge, and below them what they come to. */
+  .days,
+  .days tbody {
+    display: block;
+  }
+  .days thead {
+    display: none;
+  }
+  .days tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 18px;
+    padding: 6px 0 12px;
+    border-top: 1px solid var(--hair);
   }
   .pane .days :is(th, td) {
-    padding-inline: 5px;
+    width: auto;
+    padding: 0;
+    border: 0;
   }
-  .pane .days .name {
-    font-size: 18px;
+  .pane .days :is(th, .wide) {
+    flex: 1 1 100%;
   }
-  .pane .days thead th {
-    white-space: normal;
-    line-height: 1;
+  .days td:empty {
+    display: none;
   }
   .new-rule {
     grid-template-columns: minmax(0, 1fr);
@@ -1555,6 +1573,22 @@ input[type="checkbox"] {
   }
   .deck button:focus-visible {
     outline-offset: -4px;
+  }
+}
+
+/* A phone on its side, or a page that is magnified a lot: nothing keeps a share of the little height for itself. */
+@media (max-height: 480px) {
+  :root:has(.desk) {
+    --deck: 0px;
+    --k-toast-bottom: 10px;
+    scroll-padding-block: 12px;
+  }
+  :is(.bar, .deck, .left-pane > header, .pane thead th) {
+    position: static;
+  }
+  .dial-pane {
+    position: relative;
+    top: 0;
   }
 }
 

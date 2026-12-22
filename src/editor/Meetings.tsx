@@ -79,6 +79,8 @@ export function Meetings({ scene, price, starts, onPick, onPoint, onChange, onHe
 
   if (!sorted.length) return <p className="none">{matches ? "No matching events." : "No meetings in this period. Turn the dial or choose another week in the year above."}</p>;
   const limit = all ? sorted.length : some;
+  // With a filter, the sum belongs to what is listed.
+  const amount = matches ? sorted.reduce((sum, { after }) => sum + costOf(after.personMinutes, rate), 0) : cost.after;
   return (
     <>
       <table className="meetings">
@@ -171,7 +173,7 @@ export function Meetings({ scene, price, starts, onPick, onPoint, onChange, onHe
             {all ? "Show fewer" : t("Show all {count} meetings", { count: words.number(sorted.length) })}
           </button>
         ) : null}
-        {rate > 0 ? <p translate="no">{t("{amount} for everyone’s hours, at {rate} an hour.", { amount: words.money(cost.after, currency), rate: words.money(rate, currency) })}</p> : null}
+        {rate > 0 ? <p translate="no">{t("{amount} for everyone’s hours, at {rate} an hour.", { amount: words.money(amount, currency), rate: words.money(rate, currency) })}</p> : null}
         {/* Without a price, this is only needed where the columns are gone. */}
         <span className={rate > 0 ? undefined : "narrow-only"}>{priceButton(rate > 0 ? "Change the price" : "Set a price")}</span>
       </div>

@@ -203,7 +203,9 @@ export function Editor() {
 
       <YearBand scene={scene} onPeriod={setPeriod} />
       <div className="plane">
-        <DialPane scene={scene} pointed={pointed} onDay={goTo} onPick={setPicked} onOut={takeOut} />
+        <div className="dial-side">
+          <DialPane scene={scene} pointed={pointed} onDay={goTo} onPick={setPicked} onOut={takeOut} />
+        </div>
         <Planned scene={scene} price={price} filter={filter} onFilter={setFilter} onDesk={set} onPick={setPicked} onPoint={setPointed} onMove={goTo} onDay={(day) => setPeriod({ kind: "day", day })} />
         <LeftOver scene={scene} onDesk={set} onMove={goTo} />
         {/* On a wide screen these are sheets of the bar. */}

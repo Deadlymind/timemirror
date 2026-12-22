@@ -15,7 +15,7 @@ const ruleNames: Record<By, string> = { title: "Title contains", organiser: "Inv
 const buttonOf = (id: string) => `group-${id}`;
 
 /** The hours of a group, its share of all of them, its colours and its budget. */
-type Total = { hours: string; percent: string; strip: readonly number[]; most: number; budget?: string; over: boolean; style: CSSProperties; leaning?: "" };
+type Total = { hours: string; percent: string; strip: readonly number[]; most: number; budget?: string; over: boolean; style: CSSProperties; newHours?: ""; newPercent?: "" };
 
 export function Groups({ scene, onGroups }: { scene: Scene; onGroups: (groups: readonly Group[], label?: string) => void }) {
   const { words, desk, findings } = scene;
@@ -37,16 +37,18 @@ export function Groups({ scene, onGroups }: { scene: Scene; onGroups: (groups: r
 
   const totalOf = (share: Share | undefined, group?: Group): Total => {
     const minutes = share?.after.minutes ?? 0;
+    const percent = words.percent(grouped.after ? minutes / grouped.after : 0);
     const over = group && share ? overBudget(group, share.after, range[1] - range[0]) : undefined;
     return {
       hours: words.duration(minutes),
-      percent: words.percent(grouped.after ? minutes / grouped.after : 0),
+      percent,
       strip: share?.after.hours ?? [],
       most,
       budget: over === undefined ? undefined : over === 0 ? t("Exactly the budget") : over > 0 ? t("{hours} a week over the budget", { hours: words.duration(over) }) : t("{hours} a week under the budget", { hours: words.duration(-over) }),
       over: over !== undefined && over > 0,
       style: { fontWeight: weight(minutes / most) },
-      leaning: share && share.now.minutes !== minutes ? "" : undefined,
+      newHours: share && share.now.minutes !== minutes ? "" : undefined,
+      newPercent: share && words.percent(grouped.now ? share.now.minutes / grouped.now : 0) !== percent ? "" : undefined,
     };
   };
 
@@ -130,12 +132,12 @@ function Row({ name, total }: { name: string; total: Total }) {
   );
 }
 
-const Figures = ({ total: { hours, percent, strip, most, budget, over, leaning } }: { total: Total }) => (
+const Figures = ({ total: { hours, percent, strip, most, budget, over, newHours, newPercent } }: { total: Total }) => (
   <>
-    <span className="group-hours" data-changed={leaning} translate="no">
+    <span className="group-hours" data-changed={newHours} translate="no">
       {hours}
     </span>
-    <span className="group-share" translate="no">
+    <span className="group-share" data-changed={newPercent} translate="no">
       {percent}
     </span>
     <Strip hours={strip} of={most} />

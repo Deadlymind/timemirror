@@ -22,9 +22,10 @@ export function Days({ scene, onDay }: { scene: Scene; onDay: (day: number) => v
   const [lo, hi] = hoursShown(settings);
   const limit = all ? list.length : some;
   const outside = list.some(({ counts, after }) => counts && after.outside > 0);
-  const figure = (minutes: number, changed: boolean) => (
-    <td className="figure" translate="no" data-changed={changed ? "" : undefined}>
-      {words.duration(minutes)}
+  /** On a phone there are no columns, and every figure says what it is. */
+  const figure = (name: string, minutes: number, changed: boolean) => (
+    <td className="figure" translate="no">
+      <span className="cell-name">{t(name)}</span> <span data-changed={changed ? "" : undefined}>{words.duration(minutes)}</span>
     </td>
   );
   const figures = ({ works, counts, entries, now, after }: Day) => {
@@ -34,7 +35,7 @@ export function Days({ scene, onDay }: { scene: Scene; onDay: (day: number) => v
           {entries.length ? words.count(entries.length, "Day off, {count} event left out", "Day off, {count} events left out") : t("Day off")}
         </td>
       );
-    const late = outside ? figure(after.outside, after.outside !== now.outside) : null;
+    const late = outside ? figure("Outside", after.outside, after.outside !== now.outside) : null;
     if (!works)
       return (
         <>
@@ -47,10 +48,10 @@ export function Days({ scene, onDay }: { scene: Scene; onDay: (day: number) => v
       );
     return (
       <>
-        {figure(after.busy, after.busy !== now.busy)}
+        {figure("In meetings", after.busy, after.busy !== now.busy)}
         {late}
-        {figure(after.whole, after.whole !== now.whole)}
-        {figure(after.longest, after.longest !== now.longest)}
+        {figure("Left over", after.whole, after.whole !== now.whole)}
+        {figure("Longest gap", after.longest, after.longest !== now.longest)}
       </>
     );
   };

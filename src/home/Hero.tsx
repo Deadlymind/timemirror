@@ -17,7 +17,7 @@ import { shown, weight, wordsIn } from "@/words";
 import { sampleRange, sampleSeries, useSample } from "./use-sample";
 
 /** Meetings one could do without. The one with Robin stays. */
-const offered = sampleSeries.filter(({ title }) => !/one-to-one|interview/i.test(title)).slice(0, 7);
+const offered = sampleSeries.filter(({ title }) => !/one-to-one|interview/i.test(title)).slice(0, 6);
 const most = offered[0].now.minutes;
 /** The colour of the hour in which a meeting usually falls. */
 const colourOf = (hours: readonly number[]) => sky[hours.indexOf(Math.max(...hours))];

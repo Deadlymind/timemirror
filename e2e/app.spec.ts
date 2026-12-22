@@ -51,6 +51,8 @@ const downloaded = async (page: Page, start: () => Promise<unknown>) => {
   return { name: download.suggestedFilename(), bytes: readFileSync((await download.path()) as string) };
 };
 const accessible = async (page: Page) => {
+  // A row that has gone halfway under the bar would count as too small to press. At the top of the page nothing lies under it.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   return violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id, nodes }) => `${id}: ${nodes[0]?.target.join(" ")} ${nodes[0]?.any[0]?.message ?? ""}`);
 };
@@ -237,6 +239,14 @@ test.describe("editor", () => {
       const line = (await sill.boundingBox())?.y ?? 0;
       return page.locator(".meetings tbody tr").evaluateAll((rows, until) => rows.filter((row) => row.getBoundingClientRect().bottom <= until + 1).length, line);
     };
+    /** The dial stays while the list goes by. By how much both halves of the line miss each other at the end of the page. */
+    const apart = async () => {
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      await settle(page, 200);
+      const [dial, line] = [await page.locator(".dial-pane .dial").boundingBox(), await sill.boundingBox()];
+      if (!dial || !line) throw new Error("no line");
+      return Math.abs(line.y + 1.5 - (dial.y + dial.height / 2));
+    };
     for (const [width, height, rows] of [[1440, 900, 9], [1280, 720, 8], [1366, 650, 6]] as const) {
       await page.setViewportSize({ width, height });
       await visit(page, "/editor/");
@@ -245,14 +255,14 @@ test.describe("editor", () => {
       const line = await sill.boundingBox();
       expect(line && Math.round(line.y + line.height), `${width} by ${height}`).toBeLessThanOrEqual(height);
       await shoot(page, `editor-${width}`);
-      // The dial stays while the list goes by, and at its end both halves of the line meet.
-      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-      await settle(page, 200);
-      const dial = await page.locator(".dial-pane .dial").boundingBox();
-      if (!dial) throw new Error("no dial");
-      const end = await sill.boundingBox();
-      expect(Math.abs((end?.y ?? 0) + 1.5 - (dial.y + dial.height / 2)), `${width} by ${height}`).toBeLessThanOrEqual(1.5);
+      expect(await apart(), `${width} by ${height}`).toBeLessThanOrEqual(1.5);
       await shoot(page, `editor-${width}-end`);
+      // Also when there is more to say about what is left.
+      await page.getByLabel("What if: Daily stand-up").selectOption("out");
+      await page.getByLabel("What if: Client call").selectOption("half");
+      expect(await apart(), `${width} by ${height}, changed`).toBeLessThanOrEqual(1.5);
+      await shoot(page, `editor-${width}-changed`);
+      await page.getByRole("button", { name: "Put everything back" }).click();
     }
     await page.setViewportSize({ width: 1280, height: 720 });
     await visit(page, "/editor/");
@@ -443,6 +453,8 @@ test.describe("editor", () => {
     expect((await reported(page)).join("\n")).not.toContain("€");
     await page.locator(".meetings").getByRole("button", { name: "Set a price" }).click();
     await page.getByRole("dialog", { name: "Price of an hour" }).getByRole("spinbutton").fill("45");
+    await settle(page, 200);
+    await shoot(page, "editor-price");
     await page.keyboard.press("Escape");
     // Five people for four hours, and one for two and a half and for one.
     await expect(page.locator(".list-foot")).toContainText("€1,058 for everyone’s hours, at €45 an hour.");
@@ -584,7 +596,9 @@ test.describe("editor", () => {
     await page.locator("body").press("/");
     await page.keyboard.type("stand-up");
     await expect(page.locator(".meetings tbody tr")).toHaveCount(2);
-    await expect(page.locator(".planned .summary")).toContainText("7 events");
+    await expect(page.locator(".planned .summary")).toContainText("7 events, 3\u00a0h\u00a030");
+    // Nine people five times for half an hour, and four people twice.
+    await expect(page.locator(".list-foot")).toContainText("€1,193 for everyone’s hours, at €45 an hour.");
     await expect(page.locator(".dial-wheel")).toHaveAttribute("aria-valuetext", /21\sh left/);
     await settle(page, 300);
     await shoot(page, "editor-filter");
@@ -614,6 +628,7 @@ test.describe("on a phone", () => {
     await visit(page, "/editor/");
     const deck = page.getByRole("navigation", { name: "Panels" });
     await expect(page.locator(".dial-wheel")).toHaveAttribute("aria-valuetext", /14\sh\s45/);
+    await expect(when(page).getByText("Sample")).toBeVisible();
     await page.locator('[data-series="daily stand-up"] .dial-block').first().tap();
     await expect(page.locator(".chosen")).toContainText("Daily stand-up");
     expect(await overflow(page)).toEqual([]);
@@ -636,8 +651,14 @@ test.describe("on a phone", () => {
     await page.getByRole("tab", { name: "Groups" }).tap();
     await shoot(page, "phone-groups");
     await page.getByRole("tab", { name: "Days" }).tap();
+    await settle(page, 200);
     expect(await overflow(page)).toEqual([]);
+    await expect(page.locator(".days tbody tr").first()).toContainText(/In meetings.*Outside.*Left over.*Longest gap/);
     await shoot(page, "phone-days");
+    // The end of the page comes up from under the buttons.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    const [last, thumb] = [await page.locator(".site-foot a").last().boundingBox(), await deck.boundingBox()];
+    expect(last && thumb && last.y + last.height).toBeLessThanOrEqual(thumb?.y ?? 0);
     await page.getByRole("button", { name: "Save", exact: true }).tap();
     await settle(page, 300);
     await shoot(page, "phone-save");
@@ -661,8 +682,8 @@ test.describe("on a phone", () => {
       await dialog.setFiles([one]);
       await expect(sheet).toBeHidden();
     };
-    await from("Open calendar", file("notes.txt", "Buy string", "text/plain"));
-    const alert = page.getByRole("alert").filter({ hasText: "notes.txt was not opened." });
+    await from("Open calendar", file("notes.ics", "Buy string"));
+    const alert = page.getByRole("alert").filter({ hasText: "notes.ics was not opened." });
     await expect(alert).toBeInViewport({ ratio: 1 });
     await settle(page, 300);
     await shoot(page, "phone-problem");
@@ -684,13 +705,14 @@ test.describe("on a phone", () => {
     await page.locator('.hero [data-series="design review"] .dial-block').first().tap();
     await expect(page.locator(".hero .back")).toContainText("a year come back");
     await shoot(page, "phone-home-taken-out");
-    // What a tap on a name changes stands beside it: the answer above the names, and the horizon of the dial above that.
+    // Once the thumb has brought up the names, one screen shows them all, the answer above them, and both halves of the dial.
     const names = page.getByRole("group", { name: "Which of these meetings could go?" });
-    await names.getByRole("button").last().scrollIntoViewIfNeeded();
+    await names.evaluate((one) => one.scrollIntoView({ block: "end", behavior: "instant" }));
     await names.getByRole("button", { name: "Daily stand-up" }).tap();
     await expect(page.locator(".hero .back strong")).toBeInViewport({ ratio: 1 });
+    await expect(names.getByRole("button", { name: "Stand-up follow-up" })).toBeInViewport({ ratio: 1 });
     const dial = await page.locator(".hero .dial").boundingBox();
-    expect(dial && dial.y + dial.height / 2).toBeGreaterThan(0);
+    expect(dial && dial.y + dial.height / 2).toBeGreaterThan(150);
     await shoot(page, "phone-home-list");
   });
 });
@@ -704,8 +726,8 @@ test("the workspace in the dark, with everything open", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await settle(page, 300);
-  expect(await accessible(page)).toEqual([]);
   await shoot(page, "editor-dark");
+  expect(await accessible(page)).toEqual([]);
 });
 
 test.describe("other widths and other words", () => {
@@ -720,6 +742,39 @@ test.describe("other widths and other words", () => {
       }
     });
   }
+
+  test("stands in one column on a tablet, and the week on the line that stays", async ({ page }) => {
+    await page.setViewportSize(sizes.tablet);
+    await visit(page, "/editor/");
+    const [dial, list] = [await page.locator(".dial-pane").boundingBox(), await page.locator(".planned").boundingBox()];
+    if (!dial || !list) throw new Error("no list");
+    expect([list.x, list.width]).toEqual([dial.x, dial.width]);
+    expect(list.y).toBeGreaterThanOrEqual(dial.y + dial.height - 1);
+    expect(await spill(page)).toBe(0);
+    await page.locator(".planned").evaluate((one) => one.scrollIntoView({ block: "start", behavior: "instant" }));
+    const sill = page.locator(".left-pane > header");
+    await expect(sill).toBeInViewport({ ratio: 0.99 });
+    await expect(sill).toContainText("Week 12");
+    await sill.getByRole("button", { name: "Forward" }).click();
+    await expect(sill).toContainText("Week 13");
+    await settle(page, 200);
+    await shoot(page, "tablet-list");
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await settle(page, 200);
+    await shoot(page, "tablet-end");
+  });
+
+  test("leaves the height to the work on a phone that lies on its side", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await visit(page, "/editor/");
+    expect(await overflow(page)).toEqual([]);
+    await page.locator(".meetings tbody tr").nth(3).evaluate((one) => one.scrollIntoView({ block: "center", behavior: "instant" }));
+    await settle(page, 200);
+    // Neither the tools nor the line of what is left stand in the way.
+    await expect(page.locator(".bar")).not.toBeInViewport();
+    await expect(page.locator(".left-pane > header")).not.toBeInViewport();
+    await shoot(page, "phone-side");
+  });
 
   test("holds words that are half as long again", async ({ page }) => {
     test.setTimeout(120_000);
