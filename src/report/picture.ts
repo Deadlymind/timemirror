@@ -33,9 +33,12 @@ async function fontsFor(svg: SVGSVGElement): Promise<{ css: string; family: stri
     for (const rule of rules) {
       if (!(rule instanceof CSSFontFaceRule)) continue;
       const name = rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
+      if (!family.includes(name)) continue;
       const range = rule.style.getPropertyValue("unicode-range");
       const source = /url\(["']?([^"')]+)["']?\)/.exec(rule.style.getPropertyValue("src"))?.[1];
-      if (!source || !family.includes(name) || !covers(range, letters)) continue;
+      // The letters of the device itself need no file.
+      if (!source) faces.push(Promise.resolve(rule.cssText));
+      if (!source || !covers(range, letters)) continue;
       const address = new URL(source, list.href ?? location.href).href;
       faces.push(
         dataUrl(address)

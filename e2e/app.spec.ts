@@ -700,6 +700,25 @@ test.describe("on a phone", () => {
     await expect(title.locator("p")).not.toHaveText(before ?? "");
   });
 
+  test("keeps its lines while the typeface is on its way", async ({ page }) => {
+    /** Where the title, the dial and what follows it begin, and whether the typeface is there. */
+    const look = async () => {
+      await visit(page, "/");
+      const places = await page.locator("h1, .hero-dial, .hero-below").evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top + window.scrollY)));
+      const arrived = await page.evaluate(() => [...document.fonts].some(({ family, status }) => family.replaceAll('"', "") === "Afacad Flux" && status === "loaded"));
+      return { places, arrived };
+    };
+    // First without it: later the app would have it from its own store.
+    await page.route(/\.woff2/, (route) => route.abort());
+    const early = await look();
+    expect(early.arrived).toBe(false);
+    await shoot(page, "phone-home-early");
+    await page.unroute(/\.woff2/);
+    const late = await look();
+    expect(late.arrived).toBe(true);
+    for (const [index, place] of late.places.entries()) expect(Math.abs(early.places[index] - place), `${index}`).toBeLessThanOrEqual(2);
+  });
+
   test("folds a meeting away with one tap on the first page", async ({ page }) => {
     await visit(page, "/", 1200);
     await page.locator('.hero [data-series="design review"] .dial-block').first().tap();
@@ -818,6 +837,19 @@ test.describe("other widths and other words", () => {
     for (const place of [".dial-pane .steps", ".band-year"]) {
       const [back, forward] = [await page.locator(`${place} button`).first().boundingBox(), await page.locator(`${place} button`).last().boundingBox()];
       expect(back?.x, place).toBeLessThan(forward?.x ?? 0);
+    }
+  });
+
+  test("holds together in Russian, for which the typeface has no letters", async ({ page }) => {
+    for (const [size, viewport] of Object.entries({ desktop: sizes.desktop, phone: sizes.phone })) {
+      await page.setViewportSize(viewport);
+      for (const [route, name] of [["/", "home"], ["/editor/", "editor"]] as const) {
+        await page.goto(`${route}?lang=ru`);
+        await page.waitForFunction(() => document.documentElement.lang === "ru");
+        await settle(page, 1000);
+        expect(await overflow(page), `${size} ${route}`).toEqual([]);
+        await shoot(page, `russian-${size}-${name}`);
+      }
     }
   });
 

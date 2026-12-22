@@ -1,6 +1,25 @@
 @import "./language.css";
 
 /*
+  The device's own letters, made as narrow as those of our typeface. They stand
+  in until it has arrived, so that no line breaks anew, and for good where it
+  has no letters, as in Russian. In the stack they come after the typeface for
+  Arabic and its neighbours, because Arial has some of those letters as well.
+*/
+@font-face {
+  font-family: "Flux Stand-in";
+  font-weight: 100 549;
+  src: local("Arial"), local("Liberation Sans"), local("Roboto"), local("Roboto Regular");
+  size-adjust: 89%;
+}
+@font-face {
+  font-family: "Flux Stand-in";
+  font-weight: 550 1000;
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"), local("Roboto"), local("Roboto Regular");
+  size-adjust: 82%;
+}
+
+/*
   The horizon runs through every page. What stands above it is planned and
   solid, what lies below is left over and drawn in lines. Colours are hours:
   nothing here has one that is not a time of day.
@@ -22,7 +41,7 @@
   --focus: #8e4a86;
   --bad: #a33a1b;
 
-  --font: var(--font-flux), "Loadout Script", system-ui, sans-serif;
+  --font: var(--font-flux), "Loadout Script", "Flux Stand-in", system-ui, sans-serif;
   --gutter: clamp(16px, 2.8vw, 48px);
   --head: 68px;
 
