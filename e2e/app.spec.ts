@@ -186,6 +186,11 @@ test.describe("editor", () => {
     await expect(page.getByRole("heading", { name: "Left over" })).toBeHidden();
     await shoot(page, "editor-tall");
     expect(await accessible(page)).toEqual([]);
+    await page.getByRole("tab", { name: "Groups" }).click();
+    await page.locator("button.group").nth(1).click();
+    await page.getByRole("button", { name: "Day", exact: true }).click();
+    await settle(page, 300);
+    await shoot(page, "editor-tall-groups");
   });
 
   test("fits the dial and every column into the window of a laptop", async ({ page }) => {
@@ -234,6 +239,8 @@ test.describe("editor", () => {
     await shoot(page, "editor-month");
     await page.getByRole("button", { name: "Year", exact: true }).click();
     await expect(label).toContainText("2026");
+    await settle(page, 300);
+    await shoot(page, "editor-year");
     const year = page.getByRole("slider", { name: "Day of the year" });
     await year.focus();
     await page.keyboard.press("ArrowRight");
@@ -380,6 +387,7 @@ test.describe("editor", () => {
     const alert = page.getByRole("alert").filter({ hasText: "holiday.ics was not opened." });
     await expect(alert).toContainText("Choose an iCalendar (.ics) file.");
     await expect(alert).not.toContainText("customer");
+    await settle(page, 300);
     await expect(page.locator(".calendars-button")).toContainText("Work, Private");
     await shoot(page, "editor-problem");
   });
@@ -485,7 +493,7 @@ test.describe("other widths and other words", () => {
   for (const [name, width, height] of [["cinema", 2560, 1300], ["laptop", 1024, 768], ["portrait", 768, 1024], ["small", 360, 740]] as const) {
     test(`fits ${width} pixels`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      for (const [route, title] of [["/", "home"], ["/editor/", "editor"], ["/guide/", "guide"]] as const) {
+      for (const [route, title] of [["/", "home"], ["/editor/", "editor"], ["/guide/", "guide"], ["/faq/", "faq"]] as const) {
         await page.goto(route);
         await settle(page, 1000);
         expect(await overflow(page), route).toEqual([]);

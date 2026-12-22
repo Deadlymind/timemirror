@@ -13,6 +13,22 @@
   transform: none;
 }
 
+/* On a page shorter than the window, the text reaches down to the footer. */
+@media screen {
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  main {
+    flex: 1 0 auto;
+  }
+  main:has(> .article) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .site-head {
   position: relative;
   z-index: 5;

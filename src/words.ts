@@ -163,3 +163,4 @@ export const weight = (share: number): number => Math.round(300 + 600 * Math.min
 /** A title of ours in the language on screen, and a title from a file as it is. */
 export const shown = ({ title, ours }: { title: string; ours?: boolean }): string => (ours ? t(title) : title);
 export const called = ({ name, ours }: { name: string; ours?: boolean }): string => (ours ? t(name) : name);
+export const said = ({ text, ours }: { text: string; ours?: boolean }): string => (ours ? t(text) : text);

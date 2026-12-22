@@ -538,13 +538,13 @@
   }
   @container list (max-width: 540px) {
     .meetings :is(th, td) {
-      padding-inline: 4px;
+      padding-inline: 3px;
     }
     .meetings .times {
       display: none;
     }
     .meetings .strip {
-      min-width: 112px;
+      min-width: 100px;
     }
     .meetings .what select {
       width: 5.2em;

@@ -5,7 +5,12 @@ import type { Day, Series } from "./analyse";
 import { join, lengthOf } from "./pieces";
 
 export type By = "title" | "organiser" | "colour" | "calendar";
-export type Rule = { by: By; text: string };
+export type Rule = {
+  by: By;
+  text: string;
+  /** The word is one of ours, so it can be shown translated. */
+  ours?: boolean;
+};
 export type Group = {
   id: string;
   name: string;

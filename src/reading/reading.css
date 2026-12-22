@@ -2,6 +2,7 @@
   --title: clamp(60px, 14vw, 230px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   background: var(--water);
 }
 .article:has(.article-lead) {

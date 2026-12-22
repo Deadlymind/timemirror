@@ -2,7 +2,7 @@
 // the same on every visit. The titles are ours, so they can be translated.
 import type { Calendar, Meeting } from "./calendar";
 import { DAY, dayOf, monthOf, weekdayOf, weekOf } from "./clock";
-import type { Group } from "./groups";
+import type { Group, Rule } from "./groups";
 
 export const sampleYear = 2026;
 const first = dayOf(sampleYear, 0, 1);
@@ -78,40 +78,28 @@ export function sampleCalendars(): Calendar[] {
   ];
 }
 
+const word = (text: string): Rule => ({ by: "title", text, ours: true });
+
 export const sampleGroups = (): Group[] => [
   {
     id: "sample-clients",
     name: "Clients",
     ours: true,
-    rules: [
-      { by: "title", text: "client" },
-      { by: "title", text: "Auckland" },
-    ],
+    rules: [word("client"), word("Auckland")],
     budget: 180,
   },
   {
     id: "sample-team",
     name: "Team",
     ours: true,
-    rules: [
-      { by: "title", text: "stand-up" },
-      { by: "title", text: "sprint" },
-      { by: "title", text: "check-in" },
-      { by: "title", text: "one-to-one" },
-      { by: "title", text: "briefing" },
-    ],
+    rules: [word("stand-up"), word("sprint"), word("check-in"), word("one-to-one"), word("briefing")],
     budget: 300,
   },
   {
     id: "sample-reviews",
     name: "Reviews and committees",
     ours: true,
-    rules: [
-      { by: "title", text: "review" },
-      { by: "title", text: "committee" },
-      { by: "title", text: "meetings" },
-      { by: "title", text: "demo" },
-    ],
+    rules: [word("review"), word("committee"), word("meetings"), word("demo")],
     budget: 240,
   },
 ];

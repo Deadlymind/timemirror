@@ -10,7 +10,7 @@ import type { By, Group, Rule, Share } from "@/time/groups";
 import { suggest } from "@/time/groups";
 import { NumberField } from "@/ui/NumberSlider";
 import { Strip } from "@/ui/Strip";
-import { called, shown, weight, type Words } from "@/words";
+import { called, said, shown, weight, type Words } from "@/words";
 
 const ruleNames: Record<By, string> = { title: "Title contains", organiser: "Invited by", colour: "Colour or category is", calendar: "Calendar is" };
 
@@ -160,8 +160,8 @@ function Details({ group, index, choices, onChange, onUp, onRemove }: { group: G
         <ul className="rules">
           {group.rules.map((rule) => (
             <li key={`${rule.by} ${rule.text}`}>
-              <span>{ruleNames[rule.by]}</span> <b data-user-content="">{rule.text}</b>
-              <button type="button" className="round" aria-label={t("Remove the rule {text}", { text: rule.text })} onClick={() => onChange({ rules: group.rules.filter((one) => one !== rule) })}>
+              <span>{ruleNames[rule.by]}</span> <b data-user-content="">{said(rule)}</b>
+              <button type="button" className="round" aria-label={t("Remove the rule {text}", { text: said(rule) })} onClick={() => onChange({ rules: group.rules.filter((one) => one !== rule) })}>
                 <X size={17} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </li>
