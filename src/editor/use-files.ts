@@ -9,7 +9,8 @@ import { messages } from "@/time/messages";
 import { type Progress, readFiles } from "@/time/reader";
 import { called, wordsIn } from "@/words";
 
-export function useFiles(lang: string, onCalendars: (calendars: Calendar[]) => void) {
+/** `onCalendars` puts them on the desk. When they took the place of older ones, it hands back a way to keep both. */
+export function useFiles(lang: string, onCalendars: (calendars: Calendar[]) => (() => void) | undefined) {
   const [progress, setProgress] = useState<Progress | null>(null);
   const work = useRef<AbortController | null>(null);
   const take = useRef(onCalendars);
@@ -27,13 +28,17 @@ export function useFiles(lang: string, onCalendars: (calendars: Calendar[]) => v
       try {
         const { calendars, problems } = await readFiles(files, (now) => work.current === mine && setProgress(now), mine.signal);
         if (calendars.length) {
-          take.current(calendars);
+          const keep = take.current(calendars);
           const words = wordsIn(lang);
           const meetings = calendars.reduce((sum, one) => sum + one.meetings.length, 0);
           const skipped = calendars.reduce((sum, one) => sum + one.skipped, 0);
           const said = [words.count(meetings, "{count} timed event", "{count} timed events")];
           if (skipped) said.push(words.count(skipped, "{count} entry skipped", "{count} entries skipped"));
-          toast.success(t("Opened {name}", { name: calendars.map(called).join(", ") }), { id: "opened", description: said.join(", ") });
+          toast.success(t("Opened {name}", { name: calendars.map(called).join(", ") }), {
+            id: "opened",
+            description: keep ? `${said.join(", ")}. ${t("It took the place of the older one with this name.")}` : said.join(", "),
+            action: keep ? { label: t("Keep both"), onClick: keep } : undefined,
+          });
         }
         for (const { name, message } of problems) toast.error(t("{name} was not opened.", { name }), { id: `problem-${name}`, description: t(message) });
       } catch {

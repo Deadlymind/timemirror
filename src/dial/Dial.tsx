@@ -2,14 +2,16 @@
 // The dial: a day from horizon to horizon, one ring for each day of the week.
 // Above the line stands what is planned, below it what that leaves. The outer
 // ring holds the whole year; turning it moves on by weeks.
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useId, useMemo, useRef, useState } from "react";
 import type { Day, Entry, Habit } from "../time/analyse";
 import { type Settings, windowsOf } from "../time/calendar";
 import { dayOf, type Range, weekdayOf, yearOf } from "../time/clock";
 import { byStart, without } from "../time/pieces";
+import { useNow } from "../use-now";
 import type { Words } from "../words";
 import { habitShapes, type Load, light, linesFor, Paint, rays, rim, solid } from "./figure";
-import { block, curve, point, radius, ringOf, size, sweepOf } from "./geometry";
+import { block, curve, point, radius, ringOf, type Sweep, size, sweepOf } from "./geometry";
+import { feetOf, place } from "./names";
 import { lit, night, sky } from "./sky";
 import "./dial.css";
 
@@ -219,23 +221,26 @@ function Wheel({ load, words, turn }: { load: Load; words: Words; turn: number }
   const { colours, stubs } = useMemo(() => rays(load), [load]);
   const year = yearOf(load.days[0].day);
   const first = dayOf(year, 0, 1);
+  // The drawing is square and turns, so its corners stick out. The box around it keeps them off the page.
   return (
-    <svg className="dial-year" viewBox={view} aria-hidden="true" style={{ "--turn": `${turn.toFixed(2)}deg` } as CSSProperties}>
-      <circle r={(radius.rays + radius.edge) / 2} className="dial-grip" />
-      <path d={stubs} className="dial-stub" />
-      {colours.map(({ hour, d }) => (
-        <path key={hour} d={d} stroke={lit[hour]} className="dial-ray" />
-      ))}
-      {Array.from({ length: 12 }, (_, month) => {
-        const start = dayOf(year, month, 1);
-        const end = dayOf(year, month + 1, 1);
-        return (
-          <text key={start} y={-radius.months} transform={`rotate(${((((start + end) / 2 - first) / load.days.length) * 360).toFixed(2)})`}>
-            {words.month(month, "short")}
-          </text>
-        );
-      })}
-    </svg>
+    <div className="dial-turning">
+      <svg className="dial-year" viewBox={view} aria-hidden="true" style={{ "--turn": `${turn.toFixed(2)}deg` } as CSSProperties}>
+        <circle r={(radius.rays + radius.edge) / 2} className="dial-grip" />
+        <path d={stubs} className="dial-stub" />
+        {colours.map(({ hour, d }) => (
+          <path key={hour} d={d} stroke={lit[hour]} className="dial-ray" />
+        ))}
+        {Array.from({ length: 12 }, (_, month) => {
+          const start = dayOf(year, month, 1);
+          const end = dayOf(year, month + 1, 1);
+          return (
+            <text key={start} y={-radius.months} transform={`rotate(${((((start + end) / 2 - first) / load.days.length) * 360).toFixed(2)})`}>
+              {words.month(month, "short")}
+            </text>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
@@ -297,29 +302,45 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
           </g>
         );
       })}
-      {named
-        ? days[open]?.entries.map((entry) => {
-            const [inner, outer] = ringOf(open, days.length, open);
-            const [a, b] = [sweep(entry.now[0]) + 1, sweep(entry.now[1]) - 0.6];
-            const id = `name-${entry.placed.meeting.start}-${entry.placed.turn}`;
-            return entry.now[1] - entry.now[0] >= 25 && entry.after ? (
-              <g key={id} className="dial-name">
-                <path id={id} d={curve((inner + outer) / 2 - 7, a, b)} fill="none" />
-                <text>
-                  <textPath href={`#${id}`}>{cropped(titleOf(entry), ((b - a) / 360) * 2 * Math.PI * ((inner + outer) / 2))}</textPath>
-                </text>
-              </g>
-            ) : null;
-          })
-        : null}
+      {named ? days[open]?.entries.map((entry) => (entry.after ? <Name key={`${entry.placed.key}/${entry.now[0]}`} title={titleOf(entry)} span={entry.after} ring={ringOf(open, days.length, open)} sweep={sweep} /> : null)) : null}
     </svg>
   );
 }
 
-/** As much of a title as fits on its block. */
-function cropped(title: string, room: number): string {
-  const letters = Math.floor(room / 9.4);
-  return title.length <= letters ? title : letters < 4 ? "" : `${title.slice(0, letters - 1).trimEnd()}…`;
+/** A title on its block, once for a dial with room and once for a small one. */
+function Name({ title, span, ring, sweep }: { title: string; span: readonly [number, number]; ring: Ring; sweep: Sweep }) {
+  const id = useId();
+  const [inner, outer] = ring;
+  const [a, b] = [sweep(span[0]) + 0.35, sweep(span[1]) - 0.35];
+  const middle = (a + b) / 2;
+  // Before noon a turned title reads inwards, after noon outwards, so it never stands on its head.
+  const early = middle < 90;
+  return (["roomy", "tight"] as const).map((room) => {
+    const placed = place(title, [a, b], ring, room);
+    if (!placed) return null;
+    const { size: letters, step, turned, lines } = placed;
+    return (
+      <g key={room} className={`dial-name ${room}`} style={{ fontSize: letters }} transform={turned ? `rotate(${(early ? middle : middle - 180).toFixed(2)})` : undefined}>
+        {lines.map((line, index) => {
+          if (turned)
+            return (
+              <text key={`${index} ${line}`} x={early ? 8 - outer : inner + 8} y={((index - (lines.length - 1) / 2) * step + letters * 0.34).toFixed(1)}>
+                {line}
+              </text>
+            );
+          const path = `${id}${room}${index}`;
+          return (
+            <g key={`${index} ${line}`}>
+              <path id={path} d={curve(feetOf(outer, letters, index), a + 1.3, Math.min(179, b + 20))} fill="none" />
+              <text>
+                <textPath href={`#${path}`}>{line}</textPath>
+              </text>
+            </g>
+          );
+        })}
+      </g>
+    );
+  });
 }
 
 function Habits({ habits, settings }: { habits: readonly Habit[]; settings: Settings }) {
@@ -352,6 +373,9 @@ function Marks({ words, settings, days, habits, open, width, length }: Pick<Dial
   const count = habits?.length ?? days.length;
   const half = Math.min(30, (width / length) * 180);
   const frame = block(radius.rays - 9, radius.raysEnd + 4, 90 - half, 90 + half);
+  const now = useNow();
+  const today = now && !habits ? days.findIndex(({ day }) => day === now.day) : -1;
+  const hand = (from: number, until: number) => (now ? `M${point(from, sweep(now.minute))}L${point(until, sweep(now.minute))}` : "");
   return (
     <svg className="dial-marks" viewBox={view} aria-hidden="true">
       <path d={`M${-radius.edge} 0H${radius.edge}`} className="dial-line" />
@@ -365,22 +389,30 @@ function Marks({ words, settings, days, habits, open, width, length }: Pick<Dial
           </text>
         ) : null;
       })}
+      {now ? (
+        <>
+          <path d={hand(radius.rim - 3, radius.rimEnd + 3)} className="dial-now edge" />
+          <path d={hand(radius.rim - 2, radius.rimEnd + 2)} className="dial-now" />
+          {today >= 0 ? <path d={hand(...ringOf(today, count, open))} className="dial-now" /> : null}
+        </>
+      ) : null}
       {Array.from({ length: count }, (_, index) => {
         const [inner, outer] = ringOf(index, count, open);
         const x = (inner + outer) / 2;
         const weekday = habits ? habits[index].weekday : weekdayOf(days[index].day);
         const day = habits ? undefined : days[index];
-        const quiet = open >= 0 && open !== index;
+        // Beside the open day there is no room for names.
+        if (open >= 0 && open !== index) return null;
         const short = words.weekday(weekday, "short");
         return (
-          <g key={weekday} className={quiet ? "dial-day quiet" : "dial-day"}>
+          <g key={weekday} className="dial-day">
             <text x={-x} y={-9} className="roomy">
               {short.length <= 4 ? short : words.weekday(weekday, "narrow")}
             </text>
             <text x={-x} y={-9} className="tight">
               {words.weekday(weekday, "narrow")}
             </text>
-            {day?.works && !quiet ? (
+            {day?.works ? (
               <>
                 <text x={x} y={-9} className="roomy">
                   {words.hours(day.after.busy).value}

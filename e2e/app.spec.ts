@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { archive } from "./archive";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { overflow, settle, shoot, sizes, standIn, untranslated, watch } from "./site";
 
 const event = (title: string, day: string, from: string, until: string, ...more: string[]) => ["BEGIN:VEVENT", `UID:${title}-${day}-${from}@example.com`, "DTSTAMP:20260101T000000Z", `DTSTART:${day}T${from}00Z`, `DTEND:${day}T${until}00Z`, `SUMMARY:${title}`, ...more, "END:VEVENT"].join("\r\n");
 const calendar = (name: string, ...events: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", `X-WR-CALNAME:${name}`, ...events, "END:VCALENDAR", ""].join("\r\n");
 /** A year of a kite maker. */
 const kites = calendar(
   "Kites",
-  event("Wind council", "20260105", "1000", "1030", "RRULE:FREQ=WEEKLY;BYDAY=MO,WED;UNTIL=20261231T000000Z", "ORGANIZER;CN=Pilar:mailto:pilar@example.com", "ATTENDEE:mailto:a@example.com", "ATTENDEE:mailto:b@example.com"),
+  event("Wind council", "20260105", "1000", "1030", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261231T000000Z", "ORGANIZER;CN=Pilar:mailto:pilar@example.com", "ATTENDEE:mailto:a@example.com", "ATTENDEE:mailto:b@example.com"),
   event("String supplier", "20260106", "1300", "1430", "RRULE:FREQ=WEEKLY;INTERVAL=2;UNTIL=20261231T000000Z"),
   event("Secret prototype", "20260108", "0900", "1100"),
   ["BEGIN:VEVENT", "UID:day@example.com", "DTSTART;VALUE=DATE:20260109", "DTEND;VALUE=DATE:20260110", "SUMMARY:Holiday", "TRANSP:OPAQUE", "END:VEVENT"].join("\r\n"),
@@ -71,14 +71,15 @@ test.describe("home", () => {
     await page.goto("/");
     await settle(page, 1200);
     const status = page.locator(".hero .back");
-    await page.getByRole("button", { name: "Daily stand-up" }).click();
-    await expect(status).toContainText("119.5\u00a0h a year come back");
-    await expect(status).toContainText("184.5\u00a0h more");
+    const names = page.getByRole("group", { name: "Which of these meetings could go?" });
+    await names.getByRole("button", { name: "Daily stand-up" }).click();
+    await expect(status).toContainText("120\u00a0h a year come back");
+    await expect(status).toContainText("185\u00a0h more");
     await settle(page, 400);
     await shoot(page, "home-taken-out");
     await status.getByRole("button", { name: "Put everything back" }).click();
-    await expect(status).not.toContainText("come back.\u00a0");
-    await expect(page.getByRole("button", { name: "Daily stand-up" })).toHaveAttribute("aria-pressed", "false");
+    await expect(status).not.toContainText("a year come back");
+    await expect(names.getByRole("button", { name: "Daily stand-up" })).toHaveAttribute("aria-pressed", "false");
 
     const block = page.locator('.hero [data-series="client call"] .dial-block').first();
     const box = await block.boundingBox();
@@ -90,12 +91,15 @@ test.describe("home", () => {
     await page.mouse.move(box.x + box.width / 2, dial.y + dial.height * 0.7, { steps: 6 });
     await shoot(page, "home-folding");
     await page.mouse.up();
-    await expect(page.getByRole("button", { name: "Client call" })).toHaveAttribute("aria-pressed", "true");
+    await expect(names.getByRole("button", { name: "Client call" })).toHaveAttribute("aria-pressed", "true");
 
     await page.getByRole("link", { name: "Open this week in the editor" }).first().click();
     await expect(page).toHaveURL(/\/editor\/$/);
     await expect(page.getByLabel("What if: Client call")).toHaveValue("out");
     await expect(page.locator(".corner.start")).toContainText("Week 12");
+    // What was taken over is a step like any other.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByLabel("What if: Client call")).toHaveValue("");
   });
 
   test("puts out the free time that is too short to count", async ({ page }) => {
@@ -142,7 +146,7 @@ test.describe("editor", () => {
     await expect(dial).toHaveAttribute("aria-valuetext", /14\.8\sh in meetings, 21\sh left/);
     await shoot(page, "editor-start");
     await page.getByLabel("What if: Daily stand-up").selectOption("out");
-    await expect(page.locator(".left-changes")).toContainText("119.5\u00a0h a year come back");
+    await expect(page.locator(".changes")).toContainText("120\u00a0h a year come back");
     await expect(dial).toHaveAttribute("aria-valuetext", /12\.3\sh in meetings/);
     await page.getByLabel("What if: Client call").selectOption("half");
     await settle(page, 300);
@@ -156,6 +160,30 @@ test.describe("editor", () => {
     await page.getByRole("button", { name: "Put everything back" }).click();
     await expect(page.getByLabel("What if: Daily stand-up")).toHaveValue("");
     expect(problems).toEqual([]);
+  });
+
+  test("counts the blocks that still fit and gives the list the whole height", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await page.goto("/editor/");
+    await settle(page);
+    const blocks = page.getByRole("group", { name: "Blocks that still fit" });
+    await expect(blocks.getByRole("button")).toHaveText([/^\d+ × 1\sh$/, /^\d+ × 1\.5\sh$/, /^\d+ × 2\sh$/]);
+    await expect(page.locator(".left-pane header p")).toContainText("in 12 pieces");
+    await blocks.getByRole("button").nth(2).click();
+    await expect(page.getByRole("spinbutton", { name: "One piece has at least" })).toHaveValue("120");
+    await expect(page.locator(".left-pane header p")).not.toContainText("in 12 pieces");
+    await page.locator(".breakers button").first().click();
+    await expect(page.locator(".changes li")).toHaveCount(1);
+    await settle(page, 300);
+    await shoot(page, "editor-wide-changes");
+    await page.getByRole("button", { name: "How this is calculated" }).click();
+    await expect(page.getByRole("dialog", { name: "How this is calculated" })).toBeVisible();
+    await shoot(page, "editor-how");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Longer list" }).click();
+    await expect(page.getByRole("heading", { name: "Left over" })).toBeHidden();
+    await shoot(page, "editor-tall");
+    expect(await accessible(page)).toEqual([]);
   });
 
   test("moves through the year, month, week and day", async ({ page }) => {
@@ -255,6 +283,12 @@ test.describe("editor", () => {
     await expect(page.getByText("Opened Kites")).toBeVisible();
     await expect(page.getByRole("button", { name: "Wind council" })).toBeVisible();
     await expect(page.locator(".calendars-button")).toContainText("Kites");
+    await settle(page, 300);
+    await shoot(page, "editor-own");
+    // The same calendar, saved again later, takes the place of the older one.
+    await open(page, file("kites (1).ics", kites.replaceAll("String supplier", "New string supplier")));
+    await expect(page.getByText("It took the place of the older one with this name.")).toBeVisible();
+    await expect(page.locator(".calendars-button")).toHaveText("Kites");
     const google = archive([{ name: "takeout/choir.ics", text: calendar("Choir", event("Rehearsal", "20260107", "1600", "1700")), packed: true }, { name: "takeout/empty.ics", text: calendar("Empty"), packed: true }]);
     await open(page, file("takeout.zip", google, "application/zip"));
     await expect(page.locator(".calendars-button")).toContainText("Kites, Choir");
@@ -272,9 +306,10 @@ test.describe("editor", () => {
     await page.getByRole("button", { name: "Hide titles" }).click();
     await expect(page.getByRole("button", { name: "Secret prototype" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Meeting 1", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Show titles" }).click();
+    await page.getByRole("button", { name: "Hide titles" }).click();
 
     await page.getByRole("button", { name: "Save report" }).click();
+    await expect(page.getByRole("dialog", { name: "Save report" })).toBeVisible();
     const { bytes } = await downloaded(page, () => page.getByRole("button", { name: /Days as CSV/ }).click());
     const lines = bytes.toString("utf8").slice(1).trim().split("\r\n");
     expect(lines).toHaveLength(5);
@@ -348,6 +383,7 @@ test.describe("on a phone", () => {
     await expect(page.locator(".dial-wheel")).toHaveAttribute("aria-valuetext", /14\.8\sh/);
     await page.locator('[data-series="daily stand-up"] .dial-block').first().tap();
     await expect(page.locator(".chosen")).toContainText("Daily stand-up");
+    expect(await overflow(page)).toEqual([]);
     await shoot(page, "phone-chosen");
     await page.locator(".chosen").getByRole("button", { name: "Take out" }).tap();
     await expect(page.locator(".dial-wheel")).toHaveAttribute("aria-valuetext", /12\.3\sh/);
@@ -396,4 +432,68 @@ test("the workspace in the dark, with everything open", async ({ page }) => {
   await settle(page, 300);
   expect(await accessible(page)).toEqual([]);
   await shoot(page, "editor-dark");
+});
+
+test.describe("other widths and other words", () => {
+  for (const [name, width, height] of [["laptop", 1024, 768], ["portrait", 768, 1024], ["small", 360, 740]] as const) {
+    test(`fits ${width} pixels`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      for (const [route, title] of [["/", "home"], ["/editor/", "editor"], ["/guide/", "guide"]] as const) {
+        await page.goto(route);
+        await settle(page, 1000);
+        expect(await overflow(page), route).toEqual([]);
+        await shoot(page, `${name}-${title}`);
+      }
+    });
+  }
+
+  test("holds words that are half as long again", async ({ page }) => {
+    test.setTimeout(120_000);
+    await standIn(page);
+    const words: Record<string, string> = {};
+    const longer = (text: string) => text.replace(/\p{L}{4,}/gu, (word) => word + word.slice(1, 1 + Math.ceil(word.length * 0.45)));
+    const routes = ["/", "/editor/", "/faq/"];
+    for (const route of routes) {
+      await page.goto(route);
+      await page.waitForFunction(() => document.documentElement.lang === "fr");
+      await settle(page, 150);
+      for (const text of await untranslated(page)) words[text] = longer(text);
+    }
+    await page.unroute("**/locales/fr.json*");
+    await page.route("**/locales/fr.json*", (route) => route.fulfill({ json: words }));
+    for (const [size, viewport] of Object.entries({ desktop: sizes.desktop, phone: sizes.phone })) {
+      await page.setViewportSize(viewport);
+      for (const route of routes) {
+        await page.goto(route);
+        await page.waitForFunction(() => document.documentElement.lang === "fr");
+        await settle(page, 1000);
+        expect(await overflow(page), `${size} ${route}`).toEqual([]);
+        await shoot(page, `long-${size}-${route.replaceAll("/", "") || "home"}`);
+      }
+    }
+  });
+
+  test("stands the other way round in Arabic", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    for (const [route, name] of [["/", "home"], ["/editor/", "editor"]] as const) {
+      await page.goto(`${route}?lang=ar`);
+      await page.waitForFunction(() => document.documentElement.dir === "rtl");
+      await settle(page, 1000);
+      await shoot(page, `arabic-${name}`);
+    }
+    // The dial is a clock and never turns round.
+    await expect(page.locator(".dial")).toHaveCSS("direction", "ltr");
+  });
+});
+
+test("every part of the first page, one after the other", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  await page.goto("/");
+  await settle(page);
+  for (const part of ["year", "longer", "dearest", "where"]) {
+    await page.locator(`section.${part}`).scrollIntoViewIfNeeded();
+    await page.locator(`section.${part}`).evaluate((section) => section.scrollIntoView({ block: "start", behavior: "instant" }));
+    await settle(page, 200);
+    await shoot(page, `home-${part}`);
+  }
 });

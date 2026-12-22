@@ -6,7 +6,18 @@ import "./ui.css";
 /** For the buttons inside a sheet that have done their work. */
 export const closePop = (): void => document.querySelector<HTMLElement>(".pop:popover-open")?.hidePopover();
 
-export function Pop({ label, title, className = "btn", sheet = "", disabled, children }: { label: ReactNode; title: string; className?: string; sheet?: string; disabled?: boolean; children: ReactNode }) {
+export type PopProps = {
+  label: ReactNode;
+  title: string;
+  className?: string;
+  sheet?: string;
+  disabled?: boolean;
+  /** What has to be done before the button works. */
+  why?: string;
+  children: ReactNode;
+};
+
+export function Pop({ label, title, className = "btn", sheet = "", disabled, why, children }: PopProps) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -22,7 +33,7 @@ export function Pop({ label, title, className = "btn", sheet = "", disabled, chi
   };
   return (
     <>
-      <button ref={button} type="button" className={className} popoverTarget={id} aria-haspopup="dialog" disabled={disabled}>
+      <button ref={button} type="button" className={className} popoverTarget={id} aria-haspopup="dialog" disabled={disabled} title={disabled ? why : undefined}>
         {label}
       </button>
       <div ref={box} id={id} popover="auto" role="dialog" aria-label={title} className={`pop ${sheet}`} onToggle={(event) => event.newState === "open" && place()}>

@@ -75,6 +75,9 @@ export function measure(spans: readonly Span[], windows: readonly Span[], least:
   return { busy, pieces, crumbs, whole, longest };
 }
 
+/** How many blocks of `size` minutes still fit into free stretches, without moving a meeting. */
+export const blocksIn = (free: readonly Span[], size: number): number => free.reduce((sum, [from, until]) => sum + Math.floor((until - from) / size), 0);
+
 export const lengthOf = (spans: readonly Span[]): number => spans.reduce((sum, [from, until]) => sum + until - from, 0);
 
 /** The part of `span` that lies inside the windows, in minutes. */

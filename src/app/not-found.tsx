@@ -1,5 +1,5 @@
 export const metadata = {
-  title: { absolute: "Page not found · TimeMirror" },
+  title: { absolute: "Page not found | TimeMirror" },
   robots: { index: false },
 };
 export default function NotFound() {

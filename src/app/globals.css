@@ -18,6 +18,7 @@
   --deep: #2b2a63;
   --coral: #ee7e5a;
   --on-coral: #1f1b3a;
+  --warm: #c2512c;
   --focus: #8e4a86;
   --bad: #a33a1b;
 
@@ -46,6 +47,7 @@
   --edge: #8582b8;
   --night: #0e1030;
   --deep: #1f1f50;
+  --warm: #ee7e5a;
   --focus: #ffc96b;
   --bad: #ff9c7d;
 
@@ -207,11 +209,6 @@ main:focus {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.select {
-  border-color: currentColor;
-  background: transparent;
-  color: inherit;
 }
 .select {
   min-height: 44px;

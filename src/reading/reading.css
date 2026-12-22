@@ -1,4 +1,5 @@
 .article {
+  --title: clamp(64px, 14vw, 230px);
   background: var(--water);
 }
 .article > header {
@@ -7,27 +8,58 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 18px 60px;
-  padding: clamp(28px, 7vw, 110px) var(--gutter) 0;
+  padding: clamp(28px, 6vw, 92px) var(--gutter) 0;
   background: var(--ground);
   border-bottom: 3px solid var(--ink);
 }
-.article h1 {
-  padding-bottom: 0.13em;
-  font-size: clamp(64px, 14vw, 230px);
-  line-height: 0.8;
+.article h1,
+.reflection {
+  font-size: var(--title);
+  font-weight: 800;
+  line-height: 0.86;
   letter-spacing: -0.035em;
+}
+/* The feet of the letters stand on the line. */
+.article h1,
+.reflection span {
+  margin-inline-start: -0.045em;
+  text-box: trim-both cap alphabetic;
 }
 .article > header p {
   flex: 1 1 18em;
   max-width: 27em;
-  padding-bottom: 24px;
+  padding-bottom: 20px;
   font-size: clamp(21px, 1.8vw, 26px);
   line-height: 1.3;
 }
+.reflection {
+  height: 0.46em;
+  padding-inline: var(--gutter);
+  overflow: hidden;
+  overflow: clip;
+  mask-image: repeating-linear-gradient(#0000 0 5px, #000 5px 7px), linear-gradient(#000 20%, #0000);
+  mask-composite: intersect;
+}
+.reflection span {
+  display: block;
+  transform: translateY(62%) scaleY(-0.62);
+  transform-origin: 0 0;
+  user-select: none;
+  text-wrap: balance;
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .article h1 {
+    margin-bottom: -0.0945em;
+  }
+  .reflection {
+    display: none;
+  }
+}
+
 .article-body {
   display: grid;
   gap: clamp(56px, 7vw, 104px);
-  padding: clamp(36px, 5vw, 72px) var(--gutter) clamp(64px, 8vw, 120px);
+  padding: clamp(24px, 3vw, 44px) var(--gutter) clamp(64px, 8vw, 120px);
 }
 .article-body > section {
   display: grid;
@@ -91,12 +123,48 @@
   line-height: 0.9;
 }
 
-.measures dl > div {
+/* What the words mean, drawn */
+.examples > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-rows: auto 1fr;
+  gap: 8px clamp(20px, 4vw, 70px);
+  padding: 22px 0;
+  border-top: 1px solid var(--edge);
+}
+.examples .example {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-width: none;
+}
+.stretch {
+  width: 100%;
+  height: 92px;
+  background: linear-gradient(#15183f 50%, #2b2a63 0);
+}
+.dark .stretch {
+  background: linear-gradient(#0e1030 50%, #2b2a63 0);
+}
+.stretch path {
+  fill-opacity: 1;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.measures > div {
   display: grid;
   grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr);
   gap: 6px clamp(20px, 4vw, 70px);
   padding: 20px 0;
   border-top: 1px solid var(--edge);
+}
+.examples + .measures {
+  margin-top: -28px;
+}
+.examples + .measures > div {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
 }
 .clear-work {
   margin-top: 16px;
@@ -121,60 +189,92 @@
   padding: 9px 0 9px 20px;
 }
 
-.answers {
-  width: 100%;
-}
+/* One horizon after the other: questions above the line, answers below it. */
 .article-body > .answers {
-  gap: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: auto;
+  margin-inline: calc(var(--gutter) * -1);
 }
-.answers details {
-  width: 100%;
-  padding: 16px 0 18px;
-  border-top: 1px solid var(--edge);
-}
-.answers details:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-.answers summary {
-  min-height: 44px;
-  font-size: clamp(26px, 2.6vw, 38px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  text-wrap: balance;
-}
-.answers summary::marker {
-  font-weight: 300;
-}
-.answers details > p {
-  max-width: 36em;
-  margin-top: 6px;
-}
-.answers dl > div {
+.answers > div {
   display: grid;
-  grid-template-columns: minmax(0, 0.4fr) minmax(0, 1fr);
-  gap: 4px 28px;
-  padding: 10px 0;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+.answers > .across {
+  grid-column: 1 / -1;
 }
 .answers dt {
-  font-size: 22px;
+  display: grid;
+  align-content: end;
+  min-height: clamp(110px, 12vw, 190px);
+  padding: 24px var(--gutter) 13px;
+  background: var(--ground);
+  border-bottom: 3px solid var(--ink);
+  font-size: clamp(28px, 3.1vw, 46px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-.answers > .btn {
-  margin-top: 20px;
+.answers > div:nth-child(-n + 2) dt {
+  padding-top: 0;
+  min-height: 0;
+  background: none;
+}
+.answers dd {
+  max-width: none;
+  padding: 16px var(--gutter) clamp(30px, 3.4vw, 52px);
+}
+.answers dd p {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.answers .across dd {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px clamp(20px, 2.6vw, 44px);
+}
+.answers dd b {
+  font-size: 23px;
+}
+.article-body > .btn {
+  justify-self: start;
 }
 
+@media (max-width: 1000px) {
+  .answers .across dd {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 820px) {
   .reading-dial,
-  .measures dl > div,
-  .answers dl > div {
+  .measures > div,
+  .examples > div,
+  .examples + .measures > div,
+  .article-body > .answers,
+  .answers .across dd {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .examples > div {
+    grid-template-rows: none;
+  }
+  .examples .example {
+    grid-area: auto;
+    margin-top: 8px;
   }
   .article-body > section {
     gap: 20px;
   }
   .reading-figure {
     max-width: 560px;
+  }
+  .stretch {
+    height: 64px;
+  }
+  .answers > div:nth-child(2) dt {
+    padding-top: 24px;
+    min-height: 110px;
+    background: var(--ground);
   }
 }

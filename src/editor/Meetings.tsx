@@ -9,7 +9,8 @@ import type { Change, WhatIf } from "@/time/calendar";
 import { costOf } from "@/time/money";
 import { NumberField } from "@/ui/NumberSlider";
 import { Strip } from "@/ui/Strip";
-import { shown, weight, type Words } from "@/words";
+import { weight, type Words } from "@/words";
+import type { Scene } from "./scene";
 
 type By = "name" | "times" | "minutes" | "breaks" | "people" | "cost";
 export const changeNames: Record<Change, string> = { half: "half as long", alternate: "every other time", out: "taken out" };
@@ -22,7 +23,7 @@ export type MeetingsProps = {
   heads: ReadonlyMap<string, number>;
   rate: number;
   currency: string;
-  hidden: boolean;
+  titleOf: Scene["titleOf"];
   picked: string | null;
   onPick: (key: string | null) => void;
   onPoint: (key: string | null) => void;
@@ -34,7 +35,7 @@ export type MeetingsProps = {
 export const headsOf = (series: Series, heads: ReadonlyMap<string, number>): number => heads.get(series.key) ?? series.people;
 const personMinutesOf = (series: Series, heads: ReadonlyMap<string, number>) => (heads.has(series.key) ? series.minutes * (heads.get(series.key) as number) : series.personMinutes);
 
-export function Meetings({ words, series, matches, whatIf, heads, rate, currency, hidden, picked, onPick, onPoint, onChange, onHeads }: MeetingsProps) {
+export function Meetings({ words, series, matches, whatIf, heads, rate, currency, titleOf, picked, onPick, onPoint, onChange, onHeads }: MeetingsProps) {
   const [by, setBy] = useState<By>("minutes");
   const [down, setDown] = useState(true);
   const [all, setAll] = useState(false);
@@ -42,14 +43,12 @@ export function Meetings({ words, series, matches, whatIf, heads, rate, currency
   const sorted = useMemo(() => {
     const value = (one: Series): number => (by === "people" ? headsOf(one, heads) : by === "cost" ? personMinutesOf(one, heads) : by === "name" ? 0 : one[by]);
     const list = matches ? series.filter(({ key }) => matches(key)) : [...series];
-    return list.sort((a, b) => (by === "name" ? shown(b).localeCompare(shown(a)) : value(b) - value(a)) * (down ? 1 : -1) || b.minutes - a.minutes || a.key.localeCompare(b.key));
-  }, [series, matches, by, down, heads]);
+    return list.sort((a, b) => (by === "name" ? titleOf(a).localeCompare(titleOf(b)) : value(b) - value(a)) * (down ? 1 : -1) || b.minutes - a.minutes || a.key.localeCompare(b.key));
+  }, [series, matches, by, down, heads, titleOf]);
   const most = Math.max(1, ...series.map(({ minutes }) => minutes));
-  /** Without titles, a meeting is known by its place in the list by hours. */
-  const numbers = useMemo(() => new Map([...series].sort((a, b) => b.minutes - a.minutes).map(({ key }, index) => [key, index + 1])), [series]);
 
-  const head = (column: By, text: string, className = "") => (
-    <th scope="col" className={className} aria-sort={by === column ? (down ? "descending" : "ascending") : undefined}>
+  const head = (column: By, text: string, className: string) => (
+    <th scope="col" className={className} aria-sort={by === column ? (down === (column !== "name") ? "descending" : "ascending") : undefined}>
       <button
         type="button"
         onClick={() => {
@@ -58,7 +57,7 @@ export function Meetings({ words, series, matches, whatIf, heads, rate, currency
         }}
       >
         <span>{text}</span>
-        {by === column ? down ? <ArrowDown size={15} strokeWidth={2.4} aria-hidden="true" /> : <ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" /> : null}
+        {by === column ? down === (column !== "name") ? <ArrowDown size={15} strokeWidth={2.4} aria-hidden="true" /> : <ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" /> : null}
       </button>
     </th>
   );
@@ -70,6 +69,8 @@ export function Meetings({ words, series, matches, whatIf, heads, rate, currency
       <table className="meetings">
         <thead>
           <tr>
+            {/* On a phone the columns are gone, and their names are for sorting only. */}
+            <th className="cell-name">Sort by</th>
             {head("name", "Meeting", "wide")}
             {head("times", "Times", "figure")}
             {head("minutes", "Hours", "figure")}
@@ -84,7 +85,7 @@ export function Meetings({ words, series, matches, whatIf, heads, rate, currency
         <tbody onPointerLeave={() => onPoint(null)}>
           {sorted.slice(0, limit).map((one) => {
             const change = whatIf.changes.get(one.key);
-            const name = hidden ? t("Meeting {number}", { number: words.number(numbers.get(one.key) ?? 0) }) : shown(one);
+            const name = titleOf(one);
             return (
               <tr key={one.key} data-picked={picked === one.key ? "" : undefined} data-change={change} onPointerEnter={(event) => event.pointerType === "mouse" && onPoint(one.key)}>
                 <th scope="row" className="wide">
@@ -95,21 +96,21 @@ export function Meetings({ words, series, matches, whatIf, heads, rate, currency
                   </button>
                   <Strip hours={one.hours} of={most} />
                 </th>
-                <td className="figure" translate="no">
-                  {words.number(one.times)}
+                <td className="figure times">
+                  <span className="cell-name">Times</span> <span translate="no">{words.number(one.times)}</span>
                 </td>
                 <td className="figure" translate="no">
                   {words.hoursText(one.minutes)}
                 </td>
-                <td className="figure" translate="no">
-                  {words.hoursText(one.breaks)}
-                </td>
                 <td className="figure">
-                  <NumberField className="small" label={t("People in {name}", { name })} value={headsOf(one, heads)} min={1} max={999} onChange={(people) => onHeads(one.key, people)} />
+                  <span className="cell-name">Breaks up</span> <span translate="no">{words.hoursText(one.breaks)}</span>
+                </td>
+                <td className="figure people">
+                  <span className="cell-name">People</span> <NumberField className="small" label={t("People in {name}", { name })} value={headsOf(one, heads)} min={1} max={999} onChange={(people) => onHeads(one.key, people)} />
                 </td>
                 {rate > 0 ? (
-                  <td className="figure" translate="no">
-                    {words.money(costOf(personMinutesOf(one, heads), rate), currency)}
+                  <td className="figure cost">
+                    <span className="cell-name">Cost</span> <span translate="no">{words.money(costOf(personMinutesOf(one, heads), rate), currency)}</span>
                   </td>
                 ) : null}
                 <td className="what">

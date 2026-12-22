@@ -83,7 +83,7 @@ export function ringOf(index: number, count: number, open = -1): readonly [numbe
     return [radius.ringsEnd - (index + 1) * width, radius.ringsEnd - index * width];
   }
   // One day is opened wide, the others stay beside it as thin rings.
-  const wide = count === 1 ? room : room * 0.52;
+  const wide = count === 1 ? room : room * 0.66;
   const thin = count === 1 ? 0 : (room - wide) / (count - 1);
   const outer = radius.ringsEnd - index * thin - (index > open ? wide - thin : 0);
   return [outer - (index === open ? wide : thin), outer];

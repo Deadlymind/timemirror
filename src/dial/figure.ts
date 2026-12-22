@@ -153,11 +153,15 @@ export function columns(days: Load["days"], width = 0.74): { above: Colours; bel
   return { above: above.done(), below: below.done() };
 }
 
-/** One day lying flat: meetings on a line 24 high, free pieces below it, against the minutes of the day. */
-export function columnsOf(day: Day): { above: Colours; below: Colours } {
+/** One day lying flat, 24 high, against the minutes of the day: meetings above the line, three lines for a free piece below it and one for a crumb. */
+export function columnsOf(day: Pick<Day, "entries" | "after">): { above: Colours; below: Colours } {
   const above = new Paint();
   const below = new Paint();
   for (const { after } of day.entries) if (after) for (const { hour, span } of byHour(after)) above.add(hour, `M${span[0]} 1h${span[1] - span[0]}v10h${span[0] - span[1]}z`);
-  for (const piece of day.after.pieces) for (const { hour, span } of byHour(piece)) for (const y of [15, 18, 21]) below.add(hour, `M${span[0] + (span[0] === piece[0] ? 4 : 0)} ${y}H${span[1] - (span[1] === piece[1] ? 4 : 0)}`);
+  const line = (free: Span, rows: readonly number[]) => {
+    for (const { hour, span } of byHour(free)) for (const y of rows) below.add(hour, `M${span[0] + (span[0] === free[0] ? 4 : 0)} ${y}H${span[1] - (span[1] === free[1] ? 4 : 0)}`);
+  };
+  for (const piece of day.after.pieces) line(piece, [15, 18, 21]);
+  for (const crumb of day.after.crumbs) line(crumb, [15]);
   return { above: above.done(), below: below.done() };
 }

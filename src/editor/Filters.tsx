@@ -11,9 +11,19 @@ import { called, type Words } from "@/words";
 
 const halves = Array.from({ length: 49 }, (_, index) => index * 30);
 
-export function Calendars({ words, calendars, sample, onCalendars, onOpen, onSample }: { words: Words; calendars: readonly Calendar[]; sample: boolean; onCalendars: (calendars: readonly Calendar[]) => void; onOpen: () => void; onSample: () => void }) {
+export type CalendarsProps = {
+  words: Words;
+  calendars: readonly Calendar[];
+  sample: boolean;
+  onCalendars: (calendars: readonly Calendar[]) => void;
+  onOpen: () => void;
+  onSample: () => void;
+};
+
+export function Calendars({ words, calendars, sample, onCalendars, onOpen, onSample }: CalendarsProps) {
   return (
     <div className="stack">
+      {sample ? <p>This is the made-up year of somebody who works for an umbrella maker. Your own calendar takes its place as soon as you open it.</p> : null}
       <ul className="calendars">
         {calendars.map((calendar) => (
           <li key={calendar.id}>
@@ -50,7 +60,19 @@ export function Calendars({ words, calendars, sample, onCalendars, onOpen, onSam
   );
 }
 
-export function Hours({ words, settings, daysOff, rate, currency, onSettings, onRate, onCurrency }: { words: Words; settings: Settings; daysOff: number; rate: number; currency: string; onSettings: (part: Partial<Settings>, label?: string) => void; onRate: (rate: number) => void; onCurrency: (currency: string) => void }) {
+export type HoursProps = {
+  words: Words;
+  settings: Settings;
+  /** Days off in the year on screen. */
+  daysOff: number;
+  rate: number;
+  currency: string;
+  onSettings: (part: Partial<Settings>) => void;
+  onRate: (rate: number) => void;
+  onCurrency: (currency: string) => void;
+};
+
+export function Hours({ words, settings, daysOff, rate, currency, onSettings, onRate, onCurrency }: HoursProps) {
   // This stands on the page twice, in the sheet and among the panels of a phone.
   const id = useId();
   const { from, until, pause, weekdays, leaveOut } = settings;

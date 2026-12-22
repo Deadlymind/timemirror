@@ -44,6 +44,11 @@
 }
 
 /* The year, turning */
+.dial-turning {
+  overflow: hidden;
+  overflow: clip;
+  pointer-events: none;
+}
 .dial .dial-year {
   transform: rotate(var(--turn));
   transition: transform 0.24s cubic-bezier(0.3, 0, 0.2, 1);
@@ -108,9 +113,12 @@
   stroke-width: 1.8;
   opacity: 0.62;
 }
+.dial .dial-name {
+  pointer-events: none;
+}
 .dial .dial-name text {
   fill: #1f1b3a;
-  font-size: 19px;
+  font-size: inherit;
   font-weight: 650;
   text-anchor: start;
 }
@@ -126,6 +134,15 @@
   stroke-width: 3;
   stroke-linejoin: round;
 }
+/* The time it is now, the hand of the clock */
+.dial-now {
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+.dial-now.edge {
+  stroke: #1f1b3a;
+  stroke-width: 11;
+}
 .dial .dial-hour {
   fill: #1f1b3a;
   font-size: 25px;
@@ -133,9 +150,6 @@
 }
 .dial .dial-hour.late {
   fill: #fff3c4;
-}
-.dial .dial-day.quiet text {
-  fill: #b9b4d6;
 }
 .dial .dial-day .under {
   font-weight: 350;
@@ -223,9 +237,6 @@
   }
   .dial .tight {
     display: inline;
-  }
-  .dial .dial-name text {
-    font-size: 27px;
   }
   .dial-line,
   .dial-frame {

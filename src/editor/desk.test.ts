@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { asItIs, type Calendar } from "../time/calendar";
 import { DAY, dayOf } from "../time/clock";
-import { isDesk, isSample, openingPeriod, readAddress, sampleDesk, sampleWith, withCalendars, withChange } from "./desk";
+import { isDesk, isSample, olderOf, openingPeriod, readAddress, sampleDesk, withCalendars, withChange, withOut } from "./desk";
 
 const monday = dayOf(2026, 2, 16);
 const own = (days: number[], id = "mine"): Calendar => ({ id, name: "Mine", on: true, daysOff: [], skipped: 0, meetings: days.map((day) => ({ title: "Call", start: day * DAY + 600, end: day * DAY + 660 })) });
@@ -31,7 +31,21 @@ describe("the desk", () => {
     expect(readAddress("#day=2026-03-16&out=daily%20stand-up&out=Client%20call")).toEqual({ day: monday, out: ["daily stand-up", "client call"] });
     expect(readAddress("#content")).toBeUndefined();
     expect(readAddress("#day=never")).toEqual({ day: undefined, out: [] });
-    expect(sampleWith(["client call"]).whatIf.changes.get("client call")).toBe("out");
+    const desk = sampleDesk();
+    const changed = withOut(desk, ["client call"]);
+    expect([...changed.whatIf.changes]).toEqual([["client call", "out"]]);
+    // Nothing new is not a step to undo.
+    expect(withOut(desk, [])).toBe(desk);
+    expect(withOut(changed, ["client call"])).toBe(changed);
+  });
+  it("lets a newer file take the place of the calendar with the same name, or keeps both", () => {
+    const desk = withCalendars(sampleDesk(), [own([monday])]);
+    const newer = own([monday, monday + 1], "newer");
+    const older = olderOf(desk, [newer]);
+    expect(older).toEqual(desk.calendars);
+    expect(withCalendars(desk, [newer], older).calendars).toEqual([newer]);
+    expect(olderOf(desk, [{ ...newer, name: "Other" }])).toEqual([]);
+    expect(olderOf(sampleDesk(), [{ ...newer, name: "Work" }])).toEqual([]);
   });
   it("tells a desk from something else", () => {
     expect(isDesk(sampleDesk())).toBe(true);

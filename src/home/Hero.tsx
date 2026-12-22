@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import { totalsOf } from "@/time/analyse";
 import { isoDate, type Range, rangeOf, step, weekdayOf, weekOf } from "@/time/clock";
 import { sampleDay } from "@/time/sample";
+import { FoldMark } from "@/ui/marks";
 import { useLocale } from "@/use-locale";
 import { shown, weight, wordsIn } from "@/words";
 import { sampleRange, sampleSeries, useSample } from "./use-sample";
@@ -132,6 +133,7 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
                 onPointerEnter={(event) => event.pointerType === "mouse" && setPicked(one.key)}
                 onPointerLeave={() => setPicked(null)}
               >
+                <FoldMark gone={gone} />
                 <span translate="no" style={{ fontWeight: gone ? 300 : weight(one.minutes / most) }}>
                   {shown(one)}
                 </span>
@@ -142,7 +144,7 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
         <p className="back" role="status" translate="no">
           {changed ? (
             <>
-              <strong>{t("{hours} a year come back", { hours: words.hoursText(back) })}</strong>
+              <strong>{t("{hours} a year come back", { hours: words.hoursText(back) })}</strong>{" "}
               <span>
                 {t("and {hours} more stay in one piece.", { hours: words.hoursText(more) })}{" "}
                 <button type="button" onClick={onReset}>

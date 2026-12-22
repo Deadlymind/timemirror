@@ -36,6 +36,11 @@ describe("reading a calendar", () => {
     expect(through).toBe(2027);
   });
 
+  it("follows a series on several weekdays up to its last day", () => {
+    const { meetings } = read(...event("SUMMARY:Wind council", "DTSTART:20260105T100000Z", "DTEND:20260105T103000Z", "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20260114T235959Z"));
+    expect(meetings.map(({ start }) => start)).toEqual(["2026-01-05T10:00", "2026-01-07T10:00", "2026-01-12T10:00", "2026-01-14T10:00"].map(local));
+  });
+
   it("keeps a moved date when its series is not in the file", () => {
     const { meetings, skipped } = read(...event("UID:lost", "RECURRENCE-ID:20260107T090000", "SUMMARY:Orphan", "DTSTART:20260107T140000", "DTEND:20260107T143000"));
     expect(meetings.map(({ title }) => title)).toEqual(["Orphan"]);

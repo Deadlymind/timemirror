@@ -100,22 +100,14 @@ html:not([lang="en"]) .hero h1 {
 .fold {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 42px;
   font-size: 24px;
   line-height: 1.1;
   text-align: start;
 }
-.fold::before {
-  content: "";
+.fold-mark {
   flex: none;
-  width: 14px;
-  height: 14px;
-  border: 2.5px solid currentColor;
-  background: currentColor;
-}
-.fold[aria-pressed="true"]::before {
-  background: transparent;
 }
 .fold[aria-pressed="true"] span {
   font-variation-settings: "slnt" -12;
@@ -333,7 +325,12 @@ button[aria-pressed="true"] .pier-name {
   line-height: 1.2;
 }
 .dearest .number,
-.dearest .dearest figure {
+.dearest .select {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.dearest figure {
   margin-top: 30px;
 }
 .tally {
@@ -444,7 +441,7 @@ button[aria-pressed="true"] .pier-name {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 8px calc(var(--gutter) - 7px) 0;
+    margin: 8px calc(var(--gutter) - (100vw - var(--dial)) / 2) 0;
     text-align: start;
   }
   .hero-week > span {
@@ -471,6 +468,18 @@ button[aria-pressed="true"] .pier-name {
 }
 
 @media (max-width: 720px) {
+  .outs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 14px;
+  }
+  .outs legend {
+    grid-column: 1 / -1;
+  }
+  .fold {
+    min-height: 46px;
+    font-size: 20px;
+  }
   .year .field {
     --tall: 150px;
     grid-template-columns: minmax(0, 1fr);

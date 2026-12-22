@@ -1,5 +1,6 @@
 import { Article } from "@/reading/Article";
 import { ExampleDial } from "@/reading/ExampleDial";
+import { Stretch } from "@/reading/Stretch";
 import { pageMetadata } from "../product";
 
 export const metadata = pageMetadata("/guide/", "How it works", "How to read the day dial, what counts as unbroken time, and how to get from a calendar file to a report.");
@@ -23,6 +24,13 @@ const keys = [
   ["All commands", "Ctrl or ⌘ and K"],
 ] as const;
 
+/** A made-up Monday, in hours: a call, an early one, one after lunch and a long one. */
+const rest = [
+  [12, 13],
+  [15, 16.25],
+] as const;
+const early = [9.75, 10.25] as const;
+
 export default function Page() {
   return (
     <Article title="How it works" lead="A day runs over the dial from left to right, like the sun. What you planned stands above the line. What it leaves you lies below.">
@@ -39,7 +47,7 @@ export default function Page() {
             </div>
             <div>
               <dt>The coloured rim is the clock</dt>
-              <dd>Dawn is on the left, noon at the top, night on the right. Your working hours get more room than the others.</dd>
+              <dd>Dawn is on the left, noon at the top, night on the right. Your working hours get more room than the others. The white hand shows what time it is now.</dd>
             </div>
             <div>
               <dt>Every ring inside is a day</dt>
@@ -63,21 +71,33 @@ export default function Page() {
           Open the editor
         </a>
       </section>
-      <section className="measures">
+      <section>
         <h2>How it is measured</h2>
-        <dl>
+        <dl className="examples">
           <div>
             <dt>In meetings</dt>
             <dd>The time that is taken inside your working hours. When meetings overlap, the time they share counts once.</dd>
+            <dd className="example">
+              <Stretch meetings={[early, ...rest]} />
+            </dd>
           </div>
           <div>
             <dt>In one piece</dt>
             <dd>A free stretch inside your working hours that is long enough. You decide how long that is, from 30 minutes to four hours. If a stretch is long enough, all of it counts.</dd>
+            <dd className="example">
+              <Stretch meetings={rest} />
+            </dd>
           </div>
           <div>
             <dt>Breaks up</dt>
             <dd>The hours that would come back in one piece if the meeting did not exist: its own time, and the gaps around it that are too short to use.</dd>
+            <dd className="example">
+              <Stretch meetings={[early]} />
+              <Stretch meetings={[]} />
+            </dd>
           </div>
+        </dl>
+        <dl className="measures">
           <div>
             <dt>Days off</dt>
             <dd>Entries that last all day and are marked as busy, such as holidays, take the day out of your working time. Other notes for the whole day are ignored.</dd>

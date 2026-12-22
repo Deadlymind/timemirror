@@ -1,148 +1,143 @@
 "use client";
-// Below the line: what is left in one piece, and what would be left if some
-// meetings were shorter, rarer or gone.
+// Below the line. On the left what is free: how long a piece has to be, how
+// many blocks still fit, and how that goes on over the year. On the right what
+// would come back if meetings were shorter, rarer or gone.
 import { X } from "lucide-react";
 import { useMemo } from "react";
 import { t } from "@/i18n";
-import type { Series, Sum, Totals, Week } from "@/time/analyse";
-import type { Change, WhatIf } from "@/time/calendar";
-import type { Range } from "@/time/clock";
+import { asItIs, type Change, keyOf } from "@/time/calendar";
+import { rangeOf } from "@/time/clock";
+import { blocksIn } from "@/time/pieces";
 import { NumberSlider } from "@/ui/NumberSlider";
-import { shown, type Words } from "@/words";
+import { Pop } from "@/ui/Pop";
+import { type Desk, withChange, withSettings } from "./desk";
 import { changeNames } from "./Meetings";
+import type { Scene } from "./scene";
+import { Weeks } from "./Weeks";
+
+/** The blocks people plan with, in minutes. */
+const sizes = [60, 90, 120] as const;
 
 export type LeftOverProps = {
-  words: Words;
-  totals: Totals;
-  /** What the change is worth over the whole year. */
-  ofYear: Totals;
-  weeks: readonly Week[];
-  range: Range;
-  least: number;
-  whatIf: WhatIf;
-  changed: boolean;
-  series: readonly Series[];
-  hidden: boolean;
-  onLeast: (minutes: number) => void;
-  onCut: (minutes: number) => void;
-  onChange: (key: string, change: Change | null) => void;
-  onReset: () => void;
-  onWeek: (monday: number) => void;
+  scene: Scene;
+  onDesk: (change: (desk: Desk) => Desk, label?: string) => void;
+  onDay: (day: number) => void;
 };
 
-export function LeftOver({ words, totals, ofYear, weeks, range, least, whatIf, changed, series, hidden, onLeast, onCut, onChange, onReset, onWeek }: LeftOverProps) {
-  const breakers = useMemo(() => [...series].filter(({ breaks }) => breaks > 0).sort((a, b) => b.breaks - a.breaks).slice(0, 4), [series]);
-  const names = useMemo(() => new Map(series.map((one) => [one.key, shown(one)])), [series]);
-  const back = ofYear.now.busy - ofYear.after.busy;
-  const more = ofYear.after.whole - ofYear.now.whole;
-  const titled = (key: string, index: number) => (hidden ? t("Meeting {number}", { number: words.number(index + 1) }) : (names.get(key) ?? key));
+export function LeftOver({ scene, onDesk, onDay }: LeftOverProps) {
+  const { words, desk, period, findings } = scene;
+  const { days, totals, weeks, range, changed } = findings;
+  const { settings, whatIf } = desk;
+  const { now, after } = totals;
 
-  const line = (label: string, pick: (sum: Sum) => string) => {
-    const [before, after] = [pick(totals.now), pick(totals.after)];
-    return (
-      <div>
-        <dt>{label}</dt>
-        <dd translate="no">
-          {changed && before !== after ? (
-            <>
-              <s>{before}</s> <em>{after}</em>
-            </>
-          ) : (
-            <b>{after}</b>
-          )}
-        </dd>
-      </div>
-    );
-  };
+  const blocks = useMemo(() => {
+    const free = days.flatMap((day) => [...day.after.pieces, ...day.after.crumbs]);
+    return sizes.map((size) => ({ size, count: blocksIn(free, size) }));
+  }, [days]);
+
+  const longest = words.duration(after.longest);
+  const hours = words.hoursText(after.whole);
+  const summary = !after.pieces
+    ? t("Nothing in one piece")
+    : changed
+      ? t("{hours} instead of {before}, the longest piece {longest}", { hours, before: words.hoursText(now.whole), longest })
+      : words.count(after.pieces, "{hours} in {count} piece of {longest}", "{hours} in {count} pieces, the longest {longest}", { hours, longest });
 
   return (
-    <div className="left">
-      <div className="left-controls">
-        <NumberSlider label="One piece has at least" unit="minutes" value={least} min={30} max={240} step={15} onChange={onLeast} />
-        <NumberSlider label="End every meeting earlier by" unit="minutes" value={whatIf.cut} min={0} max={45} step={5} onChange={onCut} />
+    <section className="pane left-pane" aria-labelledby="left-over">
+      <header>
+        <h2 id="left-over">Left over</h2>
+        <p translate="no">{summary}</p>
+        <Pop className="plain" title="How this is calculated" label="How this is calculated">
+          <h2>How this is calculated</h2>
+          <div className="how">
+            <p>Only working hours on working days count. When meetings overlap, the time they share counts once.</p>
+            <p>A free stretch counts when it is at least as long as you say. Then all of it counts.</p>
+            <p>A meeting breaks up as many hours as would come back in one piece if it did not exist: its own time, and the gaps around it that are too short to use.</p>
+            <p>Meetings are never made shorter than five minutes.</p>
+          </div>
+        </Pop>
+      </header>
+      <div className="scroll left">
+        <div className="left-free">
+          <NumberSlider label="One piece has at least" unit="minutes" value={settings.least} min={30} max={240} step={15} onChange={(least) => onDesk((before) => withSettings(before, { least }), "least")} />
+          <fieldset className="blocks">
+            <legend>Blocks that still fit</legend>
+            {blocks.map(({ size, count }) => (
+              <button key={size} type="button" translate="no" aria-pressed={settings.least === size} onClick={() => onDesk((before) => withSettings(before, { least: size }))}>
+                <b>{words.number(count)}</b> {"\u00d7"} {words.hoursText(size)}
+              </button>
+            ))}
+          </fieldset>
+          <Weeks words={words} weeks={weeks} range={range} onWeek={(monday) => onDay(Math.max(rangeOf({ kind: "year", day: period.day })[0], monday))} />
+        </div>
+        <div className="left-if">
+          <NumberSlider label="End every meeting earlier by" unit="minutes" value={whatIf.cut} min={0} max={45} step={5} onChange={(cut) => onDesk((before) => ({ ...before, whatIf: { ...before.whatIf, cut } }), "cut")} />
+          {changed ? <Changes scene={scene} onDesk={onDesk} /> : <Breakers scene={scene} onDesk={onDesk} />}
+        </div>
       </div>
-      <dl className="left-figures">
-        {line("Left in one piece", ({ whole }) => words.hoursText(whole))}
-        {line("Pieces", ({ pieces }) => words.number(pieces))}
-        {line("Longest piece", ({ longest }) => words.duration(longest))}
-        {line("In meetings", ({ busy }) => words.hoursText(busy))}
-      </dl>
-      <Weeks words={words} weeks={weeks} range={range} onWeek={onWeek} />
-      {changed ? (
-        <div className="left-changes">
-          <p className="back" role="status" translate="no">
-            <strong>{t("{hours} a year come back", { hours: words.hoursText(back) })}</strong>
-            <span>{t("and {hours} more stay in one piece.", { hours: words.hoursText(more) })}</span>
-          </p>
-          <ul>
-            {[...whatIf.changes].map(([key, change], index) => (
-              <li key={key}>
-                <b data-user-content="">{titled(key, index)}</b> <span>{changeNames[change]}</span>
-                <button type="button" className="round" aria-label={t("Put {name} back", { name: titled(key, index) })} onClick={() => onChange(key, null)}>
-                  <X size={17} strokeWidth={2.2} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="plain" onClick={onReset}>
-            Put everything back
-          </button>
-        </div>
-      ) : breakers.length ? (
-        <div className="left-breakers">
-          <h3>These break up the most</h3>
-          <ul>
-            {breakers.map((one, index) => (
-              <li key={one.key}>
-                <b data-user-content="">{titled(one.key, index)}</b>
-                <span translate="no">{words.hoursText(one.breaks)}</span>
-                <button type="button" className="plain" onClick={() => onChange(one.key, "out")} aria-label={t("Take out {name}", { name: titled(one.key, index) })}>
-                  {t("Take out")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+    </section>
+  );
+}
+
+type Part = Pick<LeftOverProps, "scene" | "onDesk">;
+
+/** What the changes are worth in a year, and a way back from each of them. */
+function Changes({ scene: { words, desk, findings, titleOf }, onDesk }: Part) {
+  const { now, after } = findings.ofYear;
+  // A changed meeting may not take place in this period, so its name comes from the calendars.
+  const names = useMemo(() => new Map(desk.calendars.flatMap(({ meetings }) => meetings.map((one) => [keyOf(one.title), one] as const))), [desk.calendars]);
+  return (
+    <div className="changes">
+      <p className="back" role="status" translate="no">
+        <strong>{t("{hours} a year come back", { hours: words.hoursText(now.busy - after.busy) })}</strong> <span>{t("and {hours} more stay in one piece.", { hours: words.hoursText(after.whole - now.whole) })}</span>
+      </p>
+      <ul>
+        {[...desk.whatIf.changes].map(([key, what]) => {
+          const name = titleOf({ ...(names.get(key) ?? { title: key }), key });
+          return (
+            <li key={key}>
+              <b data-user-content="">{name}</b> <span>{changeNames[what]}</span>
+              <button type="button" className="round" aria-label={t("Put {name} back", { name })} title={t("Put {name} back", { name })} onClick={() => onDesk((before) => withChange(before, key, null))}>
+                <X size={17} strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="plain" onClick={() => onDesk((before) => ({ ...before, whatIf: asItIs }))}>
+        Put everything back
+      </button>
     </div>
   );
 }
 
-/** Week by week over the year: meetings above, whole pieces below. A pale column shows how it was before the change. */
-function Weeks({ words, weeks, range, onWeek }: { words: Words; weeks: readonly Week[]; range: Range; onWeek: (monday: number) => void }) {
-  const most = Math.max(60, ...weeks.map(({ capacity }) => capacity));
-  const height = 60;
-  const tall = (minutes: number) => (minutes / most) * height;
-  const chosen = weeks.findIndex(({ monday }) => monday >= range[0] - 6 && monday < range[1]);
-  const wide = Math.max(1, weeks.filter(({ monday }) => monday + 6 >= range[0] && monday < range[1]).length);
+/** The meetings that cost the most free time, which is not the same as the longest ones. */
+function Breakers({ scene: { words, findings, titleOf }, onDesk }: Part) {
+  const list = useMemo(
+    () =>
+      findings.series
+        .filter(({ breaks }) => breaks > 0)
+        .sort((a, b) => b.breaks - a.breaks)
+        .slice(0, 4),
+    [findings.series],
+  );
+  const change = (key: string, what: Change) => onDesk((before) => withChange(before, key, what));
+  if (!list.length) return null;
   return (
-    <figure className="weeks">
-      <figcaption>Week by week: meetings above, free pieces below</figcaption>
-      {/* The year above does the same with the keys; this is a shortcut for the hand. */}
-      <svg
-        viewBox={`0 ${-height * 0.8} ${weeks.length} ${height * 1.8}`}
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={t("Hours in one piece per week, from {least} to {most}", {
-          least: words.hoursText(Math.min(...weeks.filter(({ capacity }) => capacity > 0).map(({ after }) => after.whole), most)),
-          most: words.hoursText(Math.max(0, ...weeks.map(({ after }) => after.whole))),
-        })}
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          onWeek(weeks[Math.min(weeks.length - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * weeks.length)))].monday);
-        }}
-      >
-        {chosen >= 0 ? <rect className="weeks-chosen" x={chosen} y={-height * 0.8} width={wide} height={height * 1.8} /> : null}
-        {weeks.map(({ monday, now, after }, index) => (
-          <g key={monday}>
-            <rect className="was" x={index + 0.14} width={0.72} y={-tall(now.busy)} height={tall(now.busy)} />
-            <rect className="busy" x={index + 0.14} width={0.72} y={-tall(after.busy)} height={tall(after.busy)} />
-            <rect className="whole" x={index + 0.14} width={0.72} y={0} height={tall(after.whole)} />
-            <rect className="then" x={index + 0.14} width={0.72} y={tall(Math.min(now.whole, after.whole))} height={tall(Math.max(0, after.whole - now.whole))} />
-          </g>
+    <div className="breakers">
+      <h3>These break up the most</h3>
+      <ul>
+        {list.map((one) => (
+          <li key={one.key}>
+            <b data-user-content="">{titleOf(one)}</b>
+            <span translate="no">{words.hoursText(one.breaks)}</span>
+            <button type="button" className="plain" translate="no" onClick={() => change(one.key, "out")}>
+              <span>{t("Take out")}</span> <span className="sr">{titleOf(one)}</span>
+            </button>
+          </li>
         ))}
-        <path d={`M0 0H${weeks.length}`} className="weeks-line" />
-      </svg>
-    </figure>
+      </ul>
+    </div>
   );
 }

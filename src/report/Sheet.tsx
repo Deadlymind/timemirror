@@ -12,6 +12,7 @@ import { t } from "@/i18n";
 import { windowsOf } from "@/time/calendar";
 import { dayOf, type Period, weekdayOf, weekOf, yearOf } from "@/time/clock";
 import { costOf } from "@/time/money";
+import { fitted, shortened } from "@/ui/letters";
 import { called, shown, type Words } from "@/words";
 import { sheet } from "./size";
 
@@ -27,7 +28,8 @@ export function periodName(words: Words, period: Period, range: readonly [number
   return `${t("Week {number}", { number: words.number(weekOf(period.day)) })}, ${words.range(range)} ${year}`;
 }
 
-const cut = (text: string, letters: number) => (text.length > letters ? `${text.slice(0, letters - 1).trimEnd()}…` : text);
+/** The dial of the report ends behind its rim: the year lies at the bottom of the page. */
+const edge = radius.rimEnd + 24;
 
 export function Sheet({ words, findings, period, titles }: { words: Words; findings: Findings; period: Period; titles: boolean }) {
   const { desk, range, rings, typical, totals, shares, series, load, changed } = findings;
@@ -56,13 +58,15 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
     });
   const right = 1060;
   const width = sheet.width - right - 70;
+  const headline = t("Where does your time go?");
+  const name = periodName(words, period, range);
 
   const figure = (y: number, value: string, label: string, heavy: number) => (
     <g>
       <text x={right} y={y} style={text(92, heavy, ink, { letterSpacing: "-0.02em" })}>
         {value}
       </text>
-      <text x={right} y={y + 32} style={text(27, 400, muted)}>
+      <text x={right} y={y + 36} style={text(fitted(label, width, 28), 400, muted)}>
         {label}
       </text>
     </g>
@@ -70,14 +74,14 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
 
   return (
     <svg xmlns="http://www.w3.org/2000/svg" className="sheet" viewBox={`0 0 ${sheet.width} ${sheet.height}`} width={sheet.width} height={sheet.height} style={{ fontVariantNumeric: "tabular-nums" }} direction="ltr" data-user-content="">
-      <title>{periodName(words, period, range)}</title>
+      <title>{name}</title>
       <rect width={sheet.width} height={sheet.height} fill="#f4f2f8" />
       <rect y={540} width={sheet.width} height={sheet.height - 540} fill="#e4dff1" />
       <rect y={538.5} width={sheet.width} height={3} fill={ink} />
 
-      <g transform={`translate(${70 + 470} 540) scale(${470 / radius.edge})`}>
-        <circle r={radius.edge} fill={night.above} />
-        <path d={`M${-radius.edge} 0A${radius.edge} ${radius.edge} 0 0 0 ${radius.edge} 0Z`} fill={night.below} />
+      <g transform={`translate(${70 + 470} 540) scale(${470 / edge})`}>
+        <circle r={edge} fill={night.above} />
+        <path d={`M${-edge} 0A${edge} ${edge} 0 0 0 ${edge} 0Z`} fill={night.below} />
         {windowsOf(settings).map(([a, b]) => (
           <g key={a}>
             <path d={block(radius.rings, radius.ringsEnd, sweep(a), sweep(b))} fill="#1f2354" />
@@ -116,7 +120,7 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
           : rings.flatMap((day, index) =>
               day.entries.flatMap(({ placed, after }) => (after ? solid(after, ringOf(index, count, open), sweep).map(({ hour, d }) => <path key={`${day.day}/${placed.meeting.start}/${placed.turn}/${placed.key}/${hour}`} d={d} fill={lit[hour]} />) : [])),
             )}
-        <path d={`M${-radius.edge} 0H${radius.edge}`} stroke={cream} strokeWidth={3} />
+        <path d={`M${-edge} 0H${edge}`} stroke={cream} strokeWidth={3} />
         {[6, 9, 12, 15, 18, 21].map((hour) => {
           const angle = sweep(hour * 60);
           const [x, y] = point((radius.rim + radius.rimEnd) / 2, angle).split(" ");
@@ -128,6 +132,7 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
         })}
         {Array.from({ length: count }, (_, index) => {
           const [inner, outer] = ringOf(index, count, open);
+          if (open >= 0 && open !== index) return null;
           const weekday = typical ? typical[index].weekday : weekdayOf(rings[index].day);
           return (
             <text key={weekday} x={-(inner + outer) / 2} y={-9} textAnchor="middle" style={text(20, 500, "#f1eefa")}>
@@ -149,11 +154,11 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
         </text>
       </g>
 
-      <text x={right} y={118} style={text(66, 800, ink, { letterSpacing: "-0.02em" })}>
-        {cut(t("Where does your time go?"), 34)}
+      <text x={right} y={112} style={text(fitted(headline, width, 66), 800, ink, { letterSpacing: "-0.02em" })}>
+        {headline}
       </text>
-      <text x={right} y={164} style={text(31, 450)}>
-        {periodName(words, period, range)}
+      <text x={right} y={158} style={text(fitted(name, width, 31), 450)}>
+        {name}
       </text>
       {figure(290, words.hoursText(totals.after.busy), t("in meetings, {percent} of the working hours", { percent: words.percent(totals.capacity ? totals.after.busy / totals.capacity : 0) }), 800)}
       {figure(430, words.hoursText(totals.after.whole), t("left in pieces of at least {length}", { length: words.duration(settings.least) }), 800)}
@@ -164,17 +169,20 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
       ) : null}
 
       <g>
-        {(titles ? heaviest.map((one) => ({ id: one.key, name: shown(one), minutes: one.minutes, hours: one.hours })) : listed.map((share) => ({ id: String(share.group), name: share.group < 0 ? t("In no group") : called(groups[share.group]) || t("Without a name"), minutes: share.minutes, hours: share.hours }))).map(({ id, name, minutes, hours }, index, list) => {
+        {(titles ? heaviest.map((one) => ({ id: one.key, name: shown(one), minutes: one.minutes, hours: one.hours })) : listed.map((share) => ({ id: String(share.group), name: share.group < 0 ? t("In no group") : called(groups[share.group]) || t("Without a name"), minutes: share.minutes, hours: share.hours }))).map(({ id, name: title, minutes, hours }, index, list) => {
           const y = 590 + index * Math.min(62, 340 / Math.max(1, list.length));
           const longest = titles ? Math.max(1, ...heaviest.map((one) => one.minutes)) : top;
           let x = right;
           return (
             <g key={id}>
-              <text x={right} y={y} style={text(25, 650)}>
-                {cut(name, 34)}
+              <text x={right} y={y} style={text(26, 650)}>
+                {shortened(title, (width - 230) / 26)}
               </text>
-              <text x={right + width} y={y} textAnchor="end" style={text(25, 450)}>
-                {`${words.hoursText(minutes)}  ${words.percent(whole ? minutes / whole : 0)}`}
+              <text x={right + width - 90} y={y} textAnchor="end" style={text(26, 650)}>
+                {words.hoursText(minutes)}
+              </text>
+              <text x={right + width} y={y} textAnchor="end" style={text(26, 450, muted)}>
+                {words.percent(whole ? minutes / whole : 0)}
               </text>
               <rect x={right} y={y + 8} width={width} height={14} fill={night.above} />
               {hours.map((amount, hour) => {

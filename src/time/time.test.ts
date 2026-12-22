@@ -4,7 +4,7 @@ import { asItIs, type Calendar, type Change, endAfter, gather, type Meeting, typ
 import { DAY, dayFrom, dayOf, isoDate, mondayOf, rangeOf, step, weekdayOf, weekOf } from "./clock";
 import { cell, daysTable, groupsTable } from "./csv";
 import { type Group, plain, sharesOf, sorter, suggest } from "./groups";
-import { join, measure, without } from "./pieces";
+import { blocksIn, join, measure, without } from "./pieces";
 import { sampleCalendars, sampleDay, sampleGroups } from "./sample";
 
 const monday = dayOf(2026, 0, 5);
@@ -51,6 +51,10 @@ describe("pieces", () => {
   it("splits free time into pieces and crumbs", () => {
     const found = measure([[600, 660], [690, 720]], [[540, 1020]], 60);
     expect(found).toEqual({ busy: 90, pieces: [[540, 600], [720, 1020]], crumbs: [[660, 690]], whole: 360, longest: 300 });
+  });
+  it("says how many blocks still fit between meetings", () => {
+    const free: [number, number][] = [[540, 630], [660, 900], [960, 990]];
+    expect([60, 90, 120].map((size) => blocksIn(free, size))).toEqual([5, 3, 2]);
   });
   it("never lets a free stretch run through the break", () => {
     const pause = windowsOf({ ...standard, pause: [720, 780] });

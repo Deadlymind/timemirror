@@ -30,9 +30,12 @@ export const withChange = (desk: Desk, key: string, change: Change | null): Desk
 };
 export const withSettings = (desk: Desk, settings: Partial<Settings>): Desk => ({ ...desk, settings: { ...desk.settings, ...settings } });
 
-/** Adds calendars. The first ones of the visitor take the place of the sample, and so do the groups that belong to it. */
-export function withCalendars(desk: Desk, calendars: readonly Calendar[]): Desk {
-  if (!isSample(desk)) return { ...desk, calendars: [...desk.calendars, ...calendars] };
+/** Calendars on the desk that a new one of the same name would take the place of: it is most often the same calendar, saved again later. */
+export const olderOf = (desk: Desk, calendars: readonly Calendar[]): readonly Calendar[] => (isSample(desk) ? [] : desk.calendars.filter(({ name }) => calendars.some((one) => one.name === name)));
+
+/** Adds calendars, and takes others away. The first ones of the visitor take the place of the sample, and so do the groups that belong to it. */
+export function withCalendars(desk: Desk, calendars: readonly Calendar[], instead: readonly Calendar[] = []): Desk {
+  if (!isSample(desk)) return { ...desk, calendars: [...desk.calendars.filter((one) => !instead.includes(one)), ...calendars] };
   return { ...desk, calendars, groups: desk.groups.filter(({ id }) => !id.startsWith("sample-")), whatIf: asItIs, heads: new Map() };
 }
 
@@ -56,9 +59,10 @@ export function readAddress(hash: string): { day?: number; out: string[] } | und
   return { day: dayFrom(params.get("day") ?? ""), out: params.getAll("out").map(keyOf).filter(Boolean).slice(0, 50) };
 }
 
-/** The sample as the visitor left it on the home page. */
-export function sampleWith(out: readonly string[]): Desk {
-  const desk = sampleDesk();
+/** The desk with exactly these meetings taken out, the way the visitor left the dial of the home page. */
+export function withOut(desk: Desk, out: readonly string[]): Desk {
+  const { changes } = desk.whatIf;
+  if (changes.size === out.length && out.every((key) => changes.get(key) === "out")) return desk;
   return { ...desk, whatIf: { ...desk.whatIf, changes: new Map(out.map((key) => [key, "out" as const])) } };
 }
 

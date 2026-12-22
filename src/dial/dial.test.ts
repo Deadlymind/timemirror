@@ -5,6 +5,7 @@ import { rangeOf } from "../time/clock";
 import { sampleCalendars, sampleDay } from "../time/sample";
 import { columns, loadOf, rays } from "./figure";
 import { byHour, hoursShown, point, radius, ringOf, sweepOf } from "./geometry";
+import { place } from "./names";
 
 describe("the dial", () => {
   it("runs from horizon to horizon without a step back", () => {
@@ -49,6 +50,23 @@ describe("the dial", () => {
       for (let index = 1; index < 5; index += 1) expect(rings[index][1]).toBeCloseTo(rings[index - 1][0]);
     }
     expect(ringOf(0, 1, 0)).toEqual([radius.rings, radius.ringsEnd]);
+  });
+});
+
+describe("names on the blocks", () => {
+  const sweep = sweepOf(standard);
+  const ring = ringOf(1, 5, 1);
+  const on = (title: string, from: number, until: number) => place(title, [sweep(from), sweep(until)], ring, "roomy");
+  it("runs along the ray when a meeting is short, and along the ring when it is long", () => {
+    expect(on("Interview", 675, 720)).toMatchObject({ turned: true, lines: ["Interview"] });
+    expect(on("Conference", 540, 780)).toMatchObject({ turned: false, lines: ["Conference"], size: 26 });
+  });
+  it("takes a smaller size before it cuts a word", () => {
+    expect(on("Handle committee", 930, 1020)).toMatchObject({ lines: ["Handle", "committee"], size: 23 });
+    expect(on("Daily stand-up", 630, 660)?.lines[0]).toMatch(/^Daily.*…$/);
+  });
+  it("leaves a block empty that has no room at all", () => {
+    expect(on("Daily stand-up", 630, 635)).toBeNull();
   });
 });
 
