@@ -56,8 +56,7 @@ html:not([lang="en"]) .hero h1 {
   font-size: 24px;
   font-weight: 750;
 }
-.hero-week > span {
-  display: inline-flex;
+.hero-week .steps {
   margin-inline-end: -11px;
 }
 .hero-hint {
@@ -470,7 +469,7 @@ button[aria-pressed="true"] .pier-name {
     margin: 8px calc(var(--gutter) - (100vw - var(--dial)) / 2) 0;
     text-align: start;
   }
-  .hero-week > span {
+  .hero-week .steps {
     margin-inline-end: -9px;
   }
   .hero-hint {

@@ -241,9 +241,6 @@
   font-size: 25px;
   font-weight: 750;
 }
-.steps {
-  display: inline-flex;
-}
 /* In the corners the circle leaves free. */
 .dial-pane .when > * {
   position: absolute;
@@ -497,6 +494,7 @@
   width: 100%;
   min-height: 25px;
   text-align: start;
+  text-wrap: balance;
   font-size: 20px;
   overflow-wrap: break-word;
 }

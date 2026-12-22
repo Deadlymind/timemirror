@@ -94,7 +94,7 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
             <strong>{title}</strong>
             <span>{words.range(range)}</span>
           </p>
-          <span>
+          <span className="steps">
             <button type="button" className="round" aria-label="Week before" onClick={() => go(-1)} disabled={range[0] <= sampleRange[0]}>
               <ChevronLeft size={26} strokeWidth={2} aria-hidden="true" />
             </button>

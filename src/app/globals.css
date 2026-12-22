@@ -98,7 +98,10 @@ h3 {
   letter-spacing: -0.015em;
   font-weight: 800;
 }
-p {
+p,
+li,
+dd,
+td {
   text-wrap: pretty;
 }
 button,
@@ -195,6 +198,13 @@ main:focus {
 }
 .round:disabled {
   opacity: 0.42;
+}
+.steps {
+  display: inline-flex;
+}
+/* The year runs from left to right in every language, and so do the arrows that turn it. */
+[dir="rtl"] :is(.steps, .band-year) {
+  flex-direction: row-reverse;
 }
 .row {
   display: flex;

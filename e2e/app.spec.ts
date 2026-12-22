@@ -710,7 +710,8 @@ test.describe("on a phone", () => {
     await names.evaluate((one) => one.scrollIntoView({ block: "end", behavior: "instant" }));
     await names.getByRole("button", { name: "Daily stand-up" }).tap();
     await expect(page.locator(".hero .back strong")).toBeInViewport({ ratio: 1 });
-    await expect(names.getByRole("button", { name: "Stand-up follow-up" })).toBeInViewport({ ratio: 1 });
+    // The page stops at whole pixels, the names do not.
+    await expect(names.getByRole("button", { name: "Stand-up follow-up" })).toBeInViewport({ ratio: 0.98 });
     const dial = await page.locator(".hero .dial").boundingBox();
     expect(dial && dial.y + dial.height / 2).toBeGreaterThan(150);
     await shoot(page, "phone-home-list");
@@ -812,8 +813,12 @@ test.describe("other widths and other words", () => {
       await settle(page, 1000);
       await shoot(page, `arabic-${name}`);
     }
-    // The dial is a clock and never turns round.
+    // The dial is a clock and never turns round, and the arrows point along it.
     await expect(page.locator(".dial")).toHaveCSS("direction", "ltr");
+    for (const place of [".dial-pane .steps", ".band-year"]) {
+      const [back, forward] = [await page.locator(`${place} button`).first().boundingBox(), await page.locator(`${place} button`).last().boundingBox()];
+      expect(back?.x, place).toBeLessThan(forward?.x ?? 0);
+    }
   });
 
   test("prints a report in every script", async ({ page }) => {
