@@ -15,6 +15,11 @@ import { type Desk, isDesk, isSample, openingPeriod, sampleDesk, samplePeriod, w
 
 type Stored = { desk: Desk; period: Period };
 const start = sampleDesk();
+/**
+ * Milliseconds until a change is written. A browser does not always finish what it begins to write while
+ * the page is closing, so everything should be stored before a hand gets from a field to a link.
+ */
+const soon = 200;
 
 export function useDesk() {
   const history = useHistory<Desk>(start);
@@ -44,6 +49,7 @@ export function useDesk() {
       setPlaces(isSample(saved) ? { sample: when, own: when } : { sample: samplePeriod, own: when });
     },
     3,
+    soon,
   );
   const { forget } = draft;
 
