@@ -49,8 +49,8 @@ function summaryOf({ words, findings }: Scene): string {
   }
   return [
     words.count(after.meetings, "{count} event", "{count} events"),
-    ...(capacity > 0 ? [t("{percent} of working hours booked", { percent: words.percent(booked.after) })] : []),
-    ...(after.overlap > 0 ? [t("{time} in overlapping bookings", { time: words.duration(after.overlap) })] : []),
+    ...(capacity > 0 ? [t("{share} of working hours booked", { share: words.percent(booked.after) })] : []),
+    ...(after.overlap > 0 ? [t("{time} double-booked", { time: words.duration(after.overlap) })] : []),
     ...(after.outside > 0 ? [t("{time} outside working hours", { time: words.duration(after.outside) })] : []),
     ...(after.free > 0 ? [t("{time} on free days", { time: words.duration(after.free) })] : []),
     ...(missed > 0 ? [words.count(missed, "{count} event left out on days off", "{count} events left out on days off")] : []),

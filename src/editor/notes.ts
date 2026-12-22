@@ -6,12 +6,12 @@ import { called, type Words } from "@/words";
 
 const list = (names: readonly string[], most = 3) => (names.length > most ? `${names.slice(0, most).join(", ")} …` : names.join(", "));
 
-/** "118 timed events, 4 days off, 3 entries skipped, repeats through 2027" */
+/** "118 timed events, 4 days off, 3 entries left out, repeats through 2027" */
 export function contentsOf(words: Words, { meetings, daysOff, skipped, through }: Calendar): string {
   return [
     ...(meetings.length || !daysOff.length ? [words.count(meetings.length, "{count} timed event", "{count} timed events")] : []),
     ...(daysOff.length ? [words.count(daysOff.length, "{count} day off", "{count} days off")] : []),
-    ...(skipped ? [words.count(skipped, "{count} entry skipped", "{count} entries skipped")] : []),
+    ...(skipped ? [words.count(skipped, "{count} entry left out", "{count} entries left out")] : []),
     ...(through ? [t("repeats through {year}", { year: words.year(through) })] : []),
   ].join(", ");
 }

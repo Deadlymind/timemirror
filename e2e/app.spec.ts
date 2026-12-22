@@ -620,6 +620,25 @@ test.describe("editor", () => {
   });
 });
 
+test("keeps a change when the page is left right after it", async ({ page }) => {
+  test.setTimeout(120_000);
+  await visit(page, "/editor/");
+  const cut = page.getByRole("spinbutton", { name: "End every meeting earlier by" });
+  const lost: string[] = [];
+  // Long before the draft is written by itself, at that very moment, and after it.
+  for (const [index, wait] of [0, 0, 0, 100, 300, 500, 650, 700, 750].entries()) {
+    const minutes = String(index + 1);
+    await cut.fill(minutes);
+    await page.waitForTimeout(wait);
+    await page.goto("/faq/");
+    await visit(page, "/editor/");
+    await expect(cut)
+      .toHaveValue(minutes, { timeout: 3000 })
+      .catch(async () => lost.push(`left after ${wait} ms: ${minutes} became ${await cut.inputValue()}`));
+  }
+  expect(lost).toEqual([]);
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: sizes.phone, hasTouch: true, isMobile: true });
 
