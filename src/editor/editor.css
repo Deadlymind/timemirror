@@ -1341,7 +1341,8 @@ input[type="checkbox"] {
     align-items: center;
     gap: 0 10px;
     margin: 12px 12px 0;
-    padding: 8px 4px 8px 14px;
+    padding-block: 8px;
+    padding-inline: 14px 4px;
     background: var(--ink);
     color: var(--ground);
     line-height: 1.15;

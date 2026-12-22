@@ -274,7 +274,8 @@ button[aria-pressed="true"] .pier-name {
   position: absolute;
   inset-block-end: 0;
   inset-inline-start: 0;
-  padding: 6px 10px 0 0;
+  padding-block: 6px 0;
+  padding-inline: 0 10px;
   background: var(--under);
 }
 .piers b {
