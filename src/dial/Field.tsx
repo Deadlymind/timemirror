@@ -13,7 +13,7 @@ const room = { above: 480, below: 500 };
 
 type Part = { months: number[]; from: number; days: Load["days"] };
 
-export type FieldProps = {
+type FieldProps = {
   words: Words;
   load: Load;
   /** Days that are marked, for example the chosen week. */

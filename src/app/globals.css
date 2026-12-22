@@ -108,6 +108,10 @@ textarea {
   font: inherit;
   color: inherit;
 }
+/* A tap lights up in a colour of ours. */
+:where(a, button, input, select, label, summary) {
+  -webkit-tap-highlight-color: rgb(238 126 90 / 0.3);
+}
 button {
   background: none;
   border: 0;

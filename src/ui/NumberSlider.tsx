@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect, useId, useState } from "react";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 
-export type NumberSliderProps = {
+type NumberSliderProps = {
   /** English texts; they are translated here. */
   label: string;
   unit?: string;

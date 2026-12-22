@@ -18,7 +18,7 @@ import { Weeks } from "./Weeks";
 /** The blocks people plan with, in minutes. */
 const sizes = [60, 90, 120] as const;
 
-export type LeftOverProps = {
+type LeftOverProps = {
   scene: Scene;
   onDesk: (change: (desk: Desk) => Desk, label?: string) => void;
   onDay: (day: number) => void;

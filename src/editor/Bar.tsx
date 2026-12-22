@@ -18,7 +18,7 @@ export function Find({ filter, onFilter, main }: { filter: string; onFilter: (fi
   );
 }
 
-export type BarProps = {
+type BarProps = {
   scene: Scene;
   report: Report;
   filter: string;

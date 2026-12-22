@@ -140,6 +140,18 @@ function detailsOf(component: Component): Omit<Meeting, "start" | "end"> {
   return title ? { title, colour, ...peopleOf(component) } : { title: "Untitled event", ours: true, colour, ...peopleOf(component) };
 }
 
+/** Many calendars leave the mark out for ordinary all-day notes, so it has to be there. */
+const isBusy = (component: Component): boolean => textOf(component, "transp").toUpperCase() === "OPAQUE" || /^(OOF|BUSY)$/i.test(textOf(component, "x-microsoft-cdo-busystatus"));
+
+/** What is the same for every date of an entry. A long series would look it up thousands of times. */
+type Facts = {
+  details: Omit<Meeting, "start" | "end">;
+  zone: string | undefined;
+  /** Minutes, if the entry begins and ends in different time zones. */
+  length: number | undefined;
+  busy: boolean;
+};
+
 export type Reading = Pick<Calendar, "name" | "meetings" | "daysOff" | "skipped" | "through">;
 
 /** `through` is the last year in which repeats are followed. */
@@ -182,33 +194,35 @@ export function readCalendar(raw: string, through: number, tell: (done: number, 
   let steps = 0;
   let repeats = false;
 
+  const known = new Map<Component, Facts>();
+  const factsOf = (component: Component): Facts => {
+    let facts = known.get(component);
+    if (!facts) {
+      const zone = zoneOf(component, "dtstart");
+      const endZone = zoneOf(component, "dtend");
+      const length = endZone && endZone !== zone ? local(component.getFirstPropertyValue("dtend") as Time, endZone) - local(component.getFirstPropertyValue("dtstart") as Time, zone) : undefined;
+      facts = { details: detailsOf(component), zone, length, busy: isBusy(component) };
+      known.set(component, facts);
+    }
+    return facts;
+  };
+
   /** Writes down one occurrence. Returns false when there is nothing to write down. */
-  const write = (component: Component, details: Omit<Meeting, "start" | "end">, startDate: Time, endDate: Time): boolean => {
+  const write = (component: Component, startDate: Time, endDate: Time): boolean => {
     if (idle.has(component)) return false;
+    const { details, zone, length, busy } = factsOf(component);
     if (startDate.isDate) {
-      const [year, month, day] = [startDate.year, startDate.month, startDate.day];
-      const status = textOf(component, "x-microsoft-cdo-busystatus").toUpperCase();
-      // Many calendars leave the mark out for ordinary all-day notes, so it has to be there.
-      if (textOf(component, "transp").toUpperCase() !== "OPAQUE" && status !== "OOF" && status !== "BUSY") return false;
-      const from = Date.UTC(year, month - 1, day) / 86_400_000;
+      if (!busy) return false;
+      const from = Date.UTC(startDate.year, startDate.month - 1, startDate.day) / 86_400_000;
       const until = Math.max(from + 1, Date.UTC(endDate.year, endDate.month - 1, endDate.day) / 86_400_000);
       for (let one = from; one < Math.min(until, from + 366); one += 1) daysOff.add(one);
       return true;
     }
-    const startZone = zoneOf(component, "dtstart");
-    const endZone = zoneOf(component, "dtend");
-    const start = local(startDate, startZone);
-    const end = endZone === startZone || !endZone ? local(endDate, startZone) : start + local(component.getFirstPropertyValue("dtend") as Time, endZone) - local(component.getFirstPropertyValue("dtstart") as Time, startZone);
+    const start = local(startDate, zone);
+    const end = length === undefined ? local(endDate, zone) : start + length;
     if (start >= end || end - start > LONGEST) return false;
     meetings.push({ ...details, start, end });
     return true;
-  };
-
-  const known = new Map<Component, Omit<Meeting, "start" | "end">>();
-  const describe = (component: Component) => {
-    const details = known.get(component) ?? detailsOf(component);
-    known.set(component, details);
-    return details;
   };
 
   single.forEach((component, index) => {
@@ -218,15 +232,25 @@ export function readCalendar(raw: string, through: number, tell: (done: number, 
       const own = exceptions.get(textOf(component, "uid")) ?? [];
       const event = new ICAL.Event(component, { exceptions: own });
       if (event.isRecurring()) repeats = true;
+      // None of it takes place, and no date of it was moved.
+      const over = idle.has(component) && !own.length;
+      const { duration } = event;
       const iterator = event.iterator();
-      for (;;) {
+      while (!over) {
         steps += 1;
         if (steps > LIMIT) throw new CalendarError(messages.many);
         const next = iterator.next();
         if (!next || next.year > through) break;
+        if (!own.length) {
+          const end = next.clone();
+          end.addDuration(duration);
+          written = write(component, next, end) || written;
+          continue;
+        }
+        // Slower: looks at every date whether it was moved.
         const { item, startDate, endDate } = event.getOccurrenceDetails(next);
         if (item.component !== component) used.add(item.component);
-        written = write(item.component, describe(item.component), startDate, endDate) || written;
+        written = write(item.component, startDate, endDate) || written;
       }
     } catch (error) {
       if (error instanceof CalendarError) throw error;
@@ -240,7 +264,7 @@ export function readCalendar(raw: string, through: number, tell: (done: number, 
     try {
       const event = new ICAL.Event(component);
       if (event.startDate.year > through) continue;
-      if (!write(component, describe(component), event.startDate, event.endDate)) skipped += 1;
+      if (!write(component, event.startDate, event.endDate)) skipped += 1;
     } catch {
       skipped += 1;
     }

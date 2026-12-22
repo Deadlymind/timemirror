@@ -9,11 +9,13 @@ const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 /** Any Monday, to ask for the names of weekdays. */
 const someMonday = 4;
 
-export type Length = "long" | "short" | "narrow";
-export type Figure = { value: string; unit: string };
+type Length = "long" | "short" | "narrow";
+type Figure = { value: string; unit: string };
 
 export type Words = {
   lang: string;
+  /** Written from right to left. */
+  rtl: boolean;
   number: (value: number, digits?: number) => string;
   percent: (share: number) => string;
   /** Hours as a figure with its unit apart: 14.8 and h. */
@@ -57,6 +59,7 @@ function english(): Words {
   const date = (day: number) => dateOf(day).getUTCDate();
   return {
     lang: "en",
+    rtl: false,
     number,
     percent: (share) => `${number(share * 100)}%`,
     hours,
@@ -112,6 +115,7 @@ function other(lang: string): Words {
   const tight = (text: string) => text.replaceAll(" ", "\u00a0");
   return {
     lang,
+    rtl: lang === "ar" || lang === "ur",
     number,
     percent: (share) => percents.format(share),
     hours,

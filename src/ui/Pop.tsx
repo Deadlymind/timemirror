@@ -6,7 +6,7 @@ import "./ui.css";
 /** For the buttons inside a sheet that have done their work. */
 export const closePop = (): void => document.querySelector<HTMLElement>(".pop:popover-open")?.hidePopover();
 
-export type PopProps = {
+type PopProps = {
   label: ReactNode;
   title: string;
   className?: string;

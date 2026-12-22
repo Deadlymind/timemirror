@@ -133,6 +133,12 @@ describe("files that cannot be used", () => {
     expect(() => readCalendar("<html>Sign in</html>", 2027)).toThrow("iCalendar");
     expect(sift("hello")).toBeUndefined();
   });
+  it("does not follow a series that was cancelled as a whole", () => {
+    const cancelled = Array.from({ length: 4 }, () => event("DTSTART:20200101T000000", "DTEND:20200101T000100", "RRULE:FREQ=MINUTELY", "STATUS:CANCELLED")).flat();
+    const { meetings, skipped } = read(...cancelled, ...event("DTSTART:20260316T090000", "DTEND:20260316T100000"));
+    expect(meetings).toHaveLength(1);
+    expect(skipped).toBe(4);
+  });
   it("gives up on more occurrences than anyone has", () => {
     const series = Array.from({ length: 4 }, () => event("DTSTART:20200101T000000", "DTEND:20200101T000100", "RRULE:FREQ=MINUTELY")).flat();
     expect(() => readCalendar(wrap(...series), 2027)).toThrow(/too many/);

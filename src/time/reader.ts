@@ -4,8 +4,8 @@ import { messages } from "./messages";
 import type { News, Task } from "./reader.worker";
 
 export type Progress = { name: string; done: number; all: number };
-export type Problem = { name: string; message: string };
-export type Found = { calendars: Calendar[]; problems: Problem[] };
+type Problem = { name: string; message: string };
+type Found = { calendars: Calendar[]; problems: Problem[] };
 
 /** What a file field accepts. */
 export const calendarFiles = ".ics,.ical,.ifb,.zip,text/calendar";

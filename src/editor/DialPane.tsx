@@ -8,7 +8,7 @@ import { mondayOf, monthOf, step, weekdayOf, weekOf, yearOf } from "@/time/clock
 import { weight } from "@/words";
 import type { Scene } from "./scene";
 
-export type DialPaneProps = {
+type DialPaneProps = {
   scene: Scene;
   /** A row of the list under the pointer. */
   pointed: string | null;

@@ -17,7 +17,7 @@ const tabs: readonly { tab: Tab; name: string }[] = [
   { tab: "days", name: "Days" },
 ];
 
-export type PlannedProps = {
+type PlannedProps = {
   scene: Scene;
   filter: string;
   onFilter: (filter: string) => void;

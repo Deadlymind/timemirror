@@ -337,6 +337,7 @@ button[aria-pressed="true"] .pier-name {
 .dearest-how > p {
   font-size: 24px;
   line-height: 1.25;
+  text-wrap: balance;
 }
 .dearest-how .row {
   gap: 6px 12px;

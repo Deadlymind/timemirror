@@ -7,7 +7,7 @@ import { readKey, removeKey, toast } from "@/kit";
 import type { Period } from "@/time/clock";
 import { type Desk, isSample, readAddress, sampleDesk, samplePeriod, withOut } from "./desk";
 
-export type Arrival = {
+type Arrival = {
   /** The stored draft is back on the desk, or there was none. */
   ready: boolean;
   desk: Desk;

@@ -11,7 +11,7 @@ import { called, type Words } from "@/words";
 
 const halves = Array.from({ length: 49 }, (_, index) => index * 30);
 
-export type CalendarsProps = {
+type CalendarsProps = {
   words: Words;
   calendars: readonly Calendar[];
   sample: boolean;
@@ -60,7 +60,7 @@ export function Calendars({ words, calendars, sample, onCalendars, onOpen, onSam
   );
 }
 
-export type HoursProps = {
+type HoursProps = {
   words: Words;
   settings: Settings;
   /** Days off in the year on screen. */

@@ -56,8 +56,12 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
       for (const piece of day.after.pieces) light(whites, piece, ring, sweep, linesFor(ring));
       for (const piece of day.after.crumbs) light(crumbs, piece, ring, sweep, 1);
     });
-  const right = 1060;
-  const width = sheet.width - right - 70;
+  // The words stand beside the dial, at the side where reading ends. The dial is a clock and never turns round.
+  const { rtl } = words;
+  const width = 554;
+  const start = rtl ? 70 + width : sheet.width - 70 - width;
+  const end = rtl ? 70 : sheet.width - 70;
+  const ahead = rtl ? -1 : 1;
   const headline = t("Where does your time go?");
   const name = periodName(words, period, range);
   const rows = titles
@@ -70,23 +74,23 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
 
   const figure = (y: number, value: string, label: string, heavy: number) => (
     <g>
-      <text x={right} y={y} style={text(92, heavy, ink, { letterSpacing: "-0.02em" })}>
+      <text x={start} y={y} style={text(92, heavy, ink, { letterSpacing: "-0.02em" })}>
         {value}
       </text>
-      <text x={right} y={y + 36} style={text(fitted(label, width, 28), 400, muted)}>
+      <text x={start} y={y + 36} style={text(fitted(label, width, 28), 400, muted)}>
         {label}
       </text>
     </g>
   );
 
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" className="sheet" viewBox={`0 0 ${sheet.width} ${sheet.height}`} width={sheet.width} height={sheet.height} style={{ fontVariantNumeric: "tabular-nums" }} direction="ltr" data-user-content="">
+    <svg xmlns="http://www.w3.org/2000/svg" className="sheet" viewBox={`0 0 ${sheet.width} ${sheet.height}`} width={sheet.width} height={sheet.height} style={{ fontVariantNumeric: "tabular-nums" }} direction={rtl ? "rtl" : "ltr"} data-user-content="">
       <title>{name}</title>
       <rect width={sheet.width} height={sheet.height} fill="#f4f2f8" />
       <rect y={540} width={sheet.width} height={sheet.height - 540} fill="#e4dff1" />
       <rect y={538.5} width={sheet.width} height={3} fill={ink} />
 
-      <g transform={`translate(${70 + 470} 540) scale(${470 / edge})`}>
+      <g transform={`translate(${rtl ? sheet.width - 540 : 540} 540) scale(${470 / edge})`}>
         <circle r={edge} fill={night.above} />
         <path d={`M${-edge} 0A${edge} ${edge} 0 0 0 ${edge} 0Z`} fill={night.below} />
         {windowsOf(settings).map(([a, b]) => (
@@ -161,16 +165,16 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
         </text>
       </g>
 
-      <text x={right} y={112} style={text(fitted(headline, width, 66), 800, ink, { letterSpacing: "-0.02em" })}>
+      <text x={start} y={112} style={text(fitted(headline, width, 66), 800, ink, { letterSpacing: "-0.02em" })}>
         {headline}
       </text>
-      <text x={right} y={158} style={text(fitted(name, width, 31), 450)}>
+      <text x={start} y={158} style={text(fitted(name, width, 31), 450)}>
         {name}
       </text>
       {figure(290, words.hoursText(totals.after.busy), t("in meetings, {percent} of the working hours", { percent: words.percent(totals.capacity ? totals.after.busy / totals.capacity : 0) }), 800)}
       {figure(430, words.hoursText(totals.after.whole), t("left in pieces of at least {length}", { length: words.duration(settings.least) }), 800)}
       {changed ? (
-        <text x={right} y={508} style={text(27, 600, "#8e4a86")}>
+        <text x={start} y={508} style={text(27, 600, "#8e4a86")}>
           {t("Planned change: {hours} fewer in meetings", { hours: words.hoursText(totals.now.busy - totals.after.busy) })}
         </text>
       ) : null}
@@ -179,38 +183,38 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
         {rows.map(({ id, name: title, minutes, hours }, index) => {
           const y = rowAt(index);
           const longest = titles ? Math.max(1, ...heaviest.map((one) => one.minutes)) : top;
-          let x = right;
+          let done = 0;
           return (
             <g key={id}>
-              <text x={right} y={y} style={text(26, 650)}>
+              <text x={start} y={y} style={text(26, 650)}>
                 {shortened(title, (width - 230) / 26)}
               </text>
-              <text x={right + width - 90} y={y} textAnchor="end" style={text(26, 650)}>
+              <text x={end - ahead * 90} y={y} textAnchor="end" style={text(26, 650)}>
                 {words.hoursText(minutes)}
               </text>
-              <text x={right + width} y={y} textAnchor="end" style={text(26, 450, muted)}>
+              <text x={end} y={y} textAnchor="end" style={text(26, 450, muted)}>
                 {words.percent(whole ? minutes / whole : 0)}
               </text>
-              <rect x={right} y={y + 8} width={width} height={14} fill={night.above} />
+              <rect x={Math.min(start, end)} y={y + 8} width={width} height={14} fill={night.above} />
               {hours.map((amount, hour) => {
                 const long = (amount / longest) * width;
                 if (long <= 0) return null;
-                const from = x;
-                x += long;
+                const x = rtl ? start - done - long : start + done;
+                done += long;
                 // biome-ignore lint/suspicious/noArrayIndexKey: the index is the hour of the day
-                return <rect key={hour} x={from} y={y + 8} width={long} height={14} fill={lit[hour]} />;
+                return <rect key={hour} x={x} y={y + 8} width={long} height={14} fill={lit[hour]} />;
               })}
             </g>
           );
         })}
       </g>
       {rows.length ? (
-        <text x={right} y={rowAt(rows.length - 1) + 56} style={text(fitted(note, width, 23), 400, muted)}>
+        <text x={start} y={rowAt(rows.length - 1) + 56} style={text(fitted(note, width, 23), 400, muted)}>
           {note}
         </text>
       ) : null}
       {cost > 0 ? (
-        <text x={right} y={988} style={text(27, 600)}>
+        <text x={start} y={988} style={text(27, 600)}>
           {t("{amount} at {rate} an hour", { amount: words.money(cost, currency), rate: words.money(rate, currency) })}
         </text>
       ) : null}
@@ -227,11 +231,11 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
         <rect x={Math.max(0, range[0] - first)} y={-480} width={Math.min(load.days.length, range[1] - first) - Math.max(0, range[0] - first)} height={980} fill="none" stroke="#ee7e5a" strokeWidth={2.4} style={{ vectorEffect: "non-scaling-stroke" }} />
       </svg>
       {Array.from({ length: 12 }, (_, month) => (
-        <text key={words.month(month)} x={70 + ((dayOf(year, month, 1) - first) / load.days.length) * (sheet.width - 140)} y={1164} style={text(20, 450, muted)}>
+        <text key={words.month(month)} direction="ltr" x={70 + ((dayOf(year, month, 1) - first) / load.days.length) * (sheet.width - 140)} y={1164} style={text(20, 450, muted)}>
           {words.month(month, "short")}
         </text>
       ))}
-      <text x={sheet.width - 70} y={1024} textAnchor="end" style={text(20, 450, muted)}>
+      <text direction="ltr" x={end} y={1024} textAnchor={rtl ? "start" : "end"} style={text(20, 450, muted)}>
         timemirror.deadlymind.com
       </text>
     </svg>

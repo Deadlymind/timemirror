@@ -465,7 +465,7 @@ test("the workspace in the dark, with everything open", async ({ page }) => {
 });
 
 test.describe("other widths and other words", () => {
-  for (const [name, width, height] of [["laptop", 1024, 768], ["portrait", 768, 1024], ["small", 360, 740]] as const) {
+  for (const [name, width, height] of [["cinema", 2560, 1300], ["laptop", 1024, 768], ["portrait", 768, 1024], ["small", 360, 740]] as const) {
     test(`fits ${width} pixels`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       for (const [route, title] of [["/", "home"], ["/editor/", "editor"], ["/guide/", "guide"]] as const) {
@@ -514,6 +514,47 @@ test.describe("other widths and other words", () => {
     // The dial is a clock and never turns round.
     await expect(page.locator(".dial")).toHaveCSS("direction", "ltr");
   });
+
+  test("prints a report in every script", async ({ page }) => {
+    await page.setViewportSize({ width: 1263, height: 893 });
+    for (const lang of ["ar", "de", "ja"]) {
+      await page.emulateMedia({ media: "screen" });
+      await page.goto(`/editor/?lang=${lang}`);
+      await page.waitForFunction((wanted) => document.documentElement.lang === wanted, lang);
+      await settle(page, 600);
+      if (lang === "de") {
+        await page.locator(".kinds button").nth(1).click();
+        await page.locator(".meetings .what select").first().selectOption("out");
+      }
+      await page.emulateMedia({ media: "print" });
+      await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+      const sheet = page.locator(".print svg.sheet");
+      await expect(sheet).toHaveCount(1);
+      // Nothing runs out of the page or into the dial.
+      const [left, right] = lang === "ar" ? [60, 634] : [1050, 1624];
+      const wrong = await sheet.evaluate(
+        (svg, [from, until]) =>
+          [...svg.querySelectorAll<SVGTextElement>(":scope > text, :scope > g:not([transform]) text")]
+            .filter((one) => one.getAttribute("direction") !== "ltr" && one.textContent)
+            .filter((one) => one.getBBox().x < from || one.getBBox().x + one.getBBox().width > until)
+            .map((one) => one.textContent),
+        [left, right],
+      );
+      expect(wrong, lang).toEqual([]);
+      await settle(page, 200);
+      await shoot(page, `report-${lang}`);
+      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    }
+  });
+});
+
+test("says so when there is nothing at an address", async ({ page }) => {
+  await page.goto("/nothing-here/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+  await settle(page);
+  await shoot(page, "lost");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where does your time go?");
 });
 
 test("every part of the first page, one after the other", async ({ page }) => {

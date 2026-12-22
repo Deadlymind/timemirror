@@ -1,9 +1,9 @@
 // Reads the files of a ZIP archive. Google hands out calendars that way, one
 // file for each calendar. Unpacking is the browser's own.
 
-export type Packed = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
+type Packed = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
 
-export class ZipError extends Error {}
+class ZipError extends Error {}
 
 const END = 0x06054b50;
 const ENTRY = 0x02014b50;

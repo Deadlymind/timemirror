@@ -24,7 +24,7 @@ const isNight = (hour: number) => hour >= 21 || hour < 5;
 type Ring = readonly [inner: number, outer: number];
 export type Hover = { key: string; entry: Entry; day: number };
 
-export type DialProps = {
+type DialProps = {
   words: Words;
   settings: Settings;
   /** The days on the rings, the first one outermost. */

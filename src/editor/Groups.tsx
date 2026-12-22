@@ -12,9 +12,9 @@ import { NumberField } from "@/ui/NumberSlider";
 import { Strip } from "@/ui/Strip";
 import { called, shown, weight, type Words } from "@/words";
 
-export const ruleNames: Record<By, string> = { title: "Title contains", organiser: "Invited by", colour: "Colour or category is", calendar: "Calendar is" };
+const ruleNames: Record<By, string> = { title: "Title contains", organiser: "Invited by", colour: "Colour or category is", calendar: "Calendar is" };
 
-export type GroupsProps = {
+type GroupsProps = {
   words: Words;
   groups: readonly Group[];
   shares: readonly Share[];

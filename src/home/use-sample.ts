@@ -11,7 +11,7 @@ import { sampleCalendars, sampleDay } from "@/time/sample";
 export const sampleRange: Range = rangeOf({ kind: "year", day: sampleDay });
 const { placed, daysOff } = gather(sampleCalendars());
 
-export const settingsWith = (least: number): Settings => ({ ...standard, least });
+const settingsWith = (least: number): Settings => ({ ...standard, least });
 
 /** The year with some meetings taken out, for pieces of at least `least` minutes. */
 export function useSample(out: ReadonlySet<string>, least: number) {
@@ -28,4 +28,3 @@ const everything = analyse(placed, sampleRange, standard, asItIs, daysOff);
 export const sampleSeries = seriesOf(everything, standard)
   .filter(({ breaks }) => breaks > 0)
   .sort((a, b) => b.minutes - a.minutes);
-export const sampleCapacity = totalsOf(everything, standard).capacity;

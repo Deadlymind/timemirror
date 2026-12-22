@@ -49,7 +49,7 @@ export function analyse(placed: readonly Placed[], [from, until]: Range, setting
   });
 }
 
-export type Sum = {
+type Sum = {
   /** Minutes taken in working hours. */
   busy: number;
   /** Minutes in pieces that are long enough. */

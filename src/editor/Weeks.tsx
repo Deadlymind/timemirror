@@ -10,7 +10,7 @@ const below = 60;
 /** Meetings rarely fill a week, so the part above the line is lower. */
 const above = 44;
 
-export type WeeksProps = { words: Words; weeks: readonly Week[]; range: Range; onWeek: (monday: number) => void };
+type WeeksProps = { words: Words; weeks: readonly Week[]; range: Range; onWeek: (monday: number) => void };
 
 export function Weeks({ words, weeks, range, onWeek }: WeeksProps) {
   const most = Math.max(60, ...weeks.map(({ capacity }) => capacity));

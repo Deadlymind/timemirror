@@ -16,7 +16,7 @@ export function cell(value: Cell): string {
 /** The mark at the start tells Excel that the letters are Unicode. */
 export const table = (rows: readonly (readonly Cell[])[]): string => `\uFEFF${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 
-export const dayHeadings = ["Date", "Event count", "Booked minutes", "Projected booked minutes", "Minutes recovered", "Focus minutes", "Projected focus minutes"] as const;
+const dayHeadings = ["Date", "Event count", "Booked minutes", "Projected booked minutes", "Minutes recovered", "Focus minutes", "Projected focus minutes"] as const;
 
 /** One line per working day. No titles. */
 export const daysTable = (days: readonly Day[], t: (key: string) => string): string =>

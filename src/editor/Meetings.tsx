@@ -17,7 +17,7 @@ type By = "name" | "start" | "times" | "minutes" | "breaks" | "people" | "cost";
 const rises = (by: By) => by === "name" || by === "start";
 export const changeNames: Record<Change, string> = { half: "half as long", alternate: "every other time", out: "taken out" };
 
-export type MeetingsProps = {
+type MeetingsProps = {
   words: Words;
   series: readonly Series[];
   matches?: (key: string) => boolean;

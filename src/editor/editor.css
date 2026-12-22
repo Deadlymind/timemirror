@@ -433,7 +433,7 @@
   z-index: 3;
 }
 .meetings .strip {
-  min-width: 170px;
+  min-width: 150px;
 }
 .pane tbody tr:hover :is(th, td),
 .pane tr[data-picked] :is(th, td) {
@@ -468,6 +468,10 @@
 .dark .strip {
   background: #0b0d28;
 }
+/* A bar grows the way the line is read. */
+[dir="rtl"] .strip {
+  transform: scaleX(-1);
+}
 /* What can be changed in a row stands on a line, so the list stays a list. */
 .number.small,
 .pane .what select {
@@ -484,7 +488,7 @@
   text-align: end;
 }
 .pane .what select {
-  width: 6.6em;
+  width: 8.5em;
   padding: 0 2px;
   text-overflow: ellipsis;
 }
@@ -526,10 +530,16 @@
       white-space: normal;
     }
     .meetings .strip {
-      min-width: 145px;
+      min-width: 140px;
+    }
+    .meetings .what select {
+      width: 7em;
     }
   }
   @container list (max-width: 540px) {
+    .meetings :is(th, td) {
+      padding-inline: 4px;
+    }
     .meetings .times {
       display: none;
     }
@@ -537,7 +547,10 @@
       min-width: 125px;
     }
     .meetings .what select {
-      width: 5.9em;
+      width: 5.4em;
+    }
+    .meetings .number.small {
+      width: 2.5em;
     }
   }
 }
@@ -1120,6 +1133,9 @@ input[type="checkbox"] {
     flex-wrap: wrap;
     gap: 6px;
   }
+  .bar .find {
+    flex: 1 1 110px;
+  }
   .bar .btn {
     padding-inline: 12px;
   }
@@ -1428,6 +1444,10 @@ input[type="checkbox"] {
   .changes .round {
     width: 44px;
     height: 44px;
+  }
+
+  .saves {
+    width: 100vw;
   }
 
   .deck {
