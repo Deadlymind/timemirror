@@ -83,11 +83,12 @@ html:not([lang="en"]) .hero h1 {
   font-size: 21px;
   line-height: 1.34;
 }
-.outs .back {
+/* The question and its answer take the same room, so the names below never move. */
+.outs [role="status"] {
   flex: 1 1 100%;
-  margin-bottom: 4px;
+  min-height: 102px;
 }
-.outs .back:not([data-changed]) strong {
+.outs .asks strong {
   font-variation-settings: normal;
 }
 .outs {
@@ -421,7 +422,7 @@ button[aria-pressed="true"] .pier-name {
 @media (max-width: 900px) {
   /* The dial leaves room for the button below it on the first screen. */
   .hero {
-    --else: 366px;
+    --else: 344px;
     --dial: min(100vw - 14px, 720px, max(420px, 100svh - var(--else)));
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto calc(var(--dial) / 2) auto;
@@ -450,7 +451,7 @@ button[aria-pressed="true"] .pier-name {
     font-size: 9.3vw;
   }
   html:not([lang="en"]) .hero {
-    --else: 430px;
+    --else: 404px;
   }
   html:not([lang="en"]) .hero h1 {
     font-size: 8.2vw;
@@ -480,6 +481,10 @@ button[aria-pressed="true"] .pier-name {
     position: relative;
     padding: calc(var(--dial) / 2 + 74px) 0 0;
   }
+  /* The meetings stand right below the dial they change. What the drawing means can wait. */
+  .hero-below .lead {
+    order: 1;
+  }
   .year-head,
   .longer-say,
   .dearest {
@@ -498,10 +503,12 @@ button[aria-pressed="true"] .pier-name {
 }
 
 @media (max-width: 720px) {
-  .hero,
+  .hero {
+    --else: 320px;
+    --dial: min(100vw - 14px, max(310px, 100svh - var(--else)));
+  }
   html:not([lang="en"]) .hero {
-    --else: 416px;
-    --dial: min(100vw - 14px, max(326px, 100svh - var(--else)));
+    --else: 356px;
   }
   .hero h1 {
     font-size: 15.6vw;
@@ -515,8 +522,12 @@ button[aria-pressed="true"] .pier-name {
     justify-content: start;
     gap: 2px 14px;
   }
-  .outs .back {
+  .outs [role="status"] {
     grid-column: 1 / -1;
+    min-height: 116px;
+  }
+  .outs .back strong {
+    font-size: 28px;
   }
   .fold {
     min-height: 46px;
@@ -556,7 +567,7 @@ button[aria-pressed="true"] .pier-name {
     white-space: nowrap;
   }
   .pier-own {
-    width: max(calc(100% * var(--own)), 72px);
+    width: max(calc(100% * var(--own)), 94px);
   }
   .pier-breaks {
     width: calc(100% * var(--breaks));
@@ -581,7 +592,15 @@ button[aria-pressed="true"] .pier-name {
   .where .btn.primary {
     width: 100%;
   }
+  .hero .row {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
   .hero .row .btn {
-    width: 100%;
+    flex: 1 1 auto;
+    min-height: 54px;
+    padding: 4px 12px;
+    font-size: 19px;
+    line-height: 1.05;
   }
 }

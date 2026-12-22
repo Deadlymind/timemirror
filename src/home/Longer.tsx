@@ -6,8 +6,8 @@ import { useLocale } from "@/use-locale";
 import { shown, wordsIn } from "@/words";
 import { sampleSeries } from "./use-sample";
 
-const list = [...sampleSeries].sort((a, b) => b.breaks - a.breaks).slice(0, 7);
-const tallest = Math.max(...list.map(({ breaks }) => breaks));
+const list = [...sampleSeries].sort((a, b) => b.now.breaks - a.now.breaks).slice(0, 7);
+const tallest = Math.max(...list.map(({ now }) => now.breaks));
 
 export function Longer() {
   const words = wordsIn(useLocale());
@@ -19,19 +19,19 @@ export function Longer() {
         <h2>A meeting is longer than it looks</h2>
         <p>Half an hour in the middle of the morning also spoils the gap before it and the gap after it. The solid part is the time spent in the meeting. The lines are the free time that would come back in one piece without it.</p>
         <p className="longer-one" role="status" translate="no">
-          {t("{name} takes {hours} a year. Without it, {whole} come back in one piece.", { name: shown(one), hours: words.hoursText(one.minutes), whole: words.hoursText(one.breaks) })}
+          {t("{name} takes {hours} a year. Without it, {whole} come back in one piece.", { name: shown(one), hours: words.duration(one.now.minutes), whole: words.duration(one.now.breaks) })}
         </p>
       </div>
       <ul className="piers" translate="no">
         {list.map((series) => (
-          <li key={series.key} style={{ "--own": series.minutes / tallest, "--breaks": series.breaks / tallest } as CSSProperties}>
+          <li key={series.key} style={{ "--own": series.now.minutes / tallest, "--breaks": series.now.breaks / tallest } as CSSProperties}>
             <button type="button" aria-pressed={series.key === key} onClick={() => setKey(series.key)}>
               <span className="pier-name">{shown(series)}</span>
               <span className="pier-own">
-                <b>{words.hoursText(series.minutes)}</b>
+                <b>{words.duration(series.now.minutes)}</b>
               </span>
               <span className="pier-breaks">
-                <b>{words.hoursText(series.breaks)}</b>
+                <b>{words.duration(series.now.breaks)}</b>
               </span>
             </button>
           </li>

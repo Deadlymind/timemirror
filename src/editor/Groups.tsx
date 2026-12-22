@@ -1,35 +1,29 @@
 "use client";
 // Kinds of meetings with their share and their budget. A rule is a word, a
 // person, a colour or a calendar; the first group that fits takes the meeting.
+// The group that is being changed stands on top, so its total moves in view.
 import { ArrowUp, Plus, Trash2, X } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import type { Series } from "@/time/analyse";
-import type { Calendar, Placed } from "@/time/calendar";
-import type { By, Group, Rule, Share } from "@/time/groups";
-import { suggest } from "@/time/groups";
+import { type By, type Group, overBudget, type Rule, type Share, suggest } from "@/time/groups";
 import { NumberField } from "@/ui/NumberSlider";
 import { Strip } from "@/ui/Strip";
-import { called, said, shown, weight, type Words } from "@/words";
+import { called, said, shown, weight } from "@/words";
+import type { Scene } from "./scene";
 
 const ruleNames: Record<By, string> = { title: "Title contains", organiser: "Invited by", colour: "Colour or category is", calendar: "Calendar is" };
+const buttonOf = (id: string) => `group-${id}`;
 
-type GroupsProps = {
-  words: Words;
-  groups: readonly Group[];
-  shares: readonly Share[];
-  series: readonly Series[];
-  groupOf: (placed: Placed) => number;
-  calendars: readonly Calendar[];
-  /** Weeks in the period, to hold the hours against the budget. A single day says nothing about a week. */
-  weeks: number;
-  onGroups: (groups: readonly Group[], label?: string) => void;
-};
+/** The hours of a group, its share of all of them, its colours and its budget. */
+type Total = { hours: string; percent: string; strip: readonly number[]; most: number; budget?: string; over: boolean; style: CSSProperties; leaning?: "" };
 
-export function Groups({ words, groups, shares, series, groupOf, calendars, weeks, onGroups }: GroupsProps) {
+export function Groups({ scene, onGroups }: { scene: Scene; onGroups: (groups: readonly Group[], label?: string) => void }) {
+  const { words, desk, findings } = scene;
+  const { groups, calendars } = desk;
+  const { plan, groupOf, range } = findings;
+  const { shares, series, grouped } = plan;
   const [open, setOpen] = useState<string | null>(null);
-  const whole = shares.reduce((sum, { minutes }) => sum + minutes, 0);
-  const most = Math.max(1, ...shares.map(({ minutes }) => minutes));
+  const most = Math.max(1, ...shares.map(({ now }) => now.minutes));
   const rest = shares.at(-1);
   const ideas = useMemo(() => suggest(series, groupOf, shown), [series, groupOf]);
   const choices = useMemo(() => {
@@ -41,61 +35,63 @@ export function Groups({ words, groups, shares, series, groupOf, calendars, week
     };
   }, [calendars]);
 
+  const totalOf = (share: Share | undefined, group?: Group): Total => {
+    const minutes = share?.after.minutes ?? 0;
+    const over = group && share ? overBudget(group, share.after, range[1] - range[0]) : undefined;
+    return {
+      hours: words.duration(minutes),
+      percent: words.percent(grouped.after ? minutes / grouped.after : 0),
+      strip: share?.after.hours ?? [],
+      most,
+      budget: over === undefined ? undefined : over === 0 ? t("Exactly the budget") : over > 0 ? t("{hours} a week over the budget", { hours: words.duration(over) }) : t("{hours} a week under the budget", { hours: words.duration(-over) }),
+      over: over !== undefined && over > 0,
+      style: { fontWeight: weight(minutes / most) },
+      leaning: share && share.now.minutes !== minutes ? "" : undefined,
+    };
+  };
+
   const change = (id: string, part: Partial<Group>, label?: string) => onGroups(groups.map((group) => (group.id === id ? { ...group, ...part } : group)), label);
   const add = (name: string, rules: Rule[]) => {
     const id = crypto.randomUUID();
     onGroups([...groups, { id, name, rules, budget: 0 }]);
     setOpen(id);
   };
+  const chosen = groups.findIndex(({ id }) => id === open);
+  const group = groups[chosen];
+  const close = () => {
+    setOpen(null);
+    if (group) document.getElementById(buttonOf(group.id))?.focus();
+  };
 
   return (
     <div className="groups">
+      {group ? (
+        <Details
+          key={group.id}
+          group={group}
+          total={totalOf(shares[chosen], group)}
+          choices={choices}
+          onChange={(part, label) => change(group.id, part, label)}
+          onUp={chosen > 0 ? () => onGroups(groups.map((one, at) => (at === chosen - 1 ? group : at === chosen ? groups[chosen - 1] : one))) : undefined}
+          onRemove={() => {
+            onGroups(groups.filter(({ id }) => id !== group.id));
+            setOpen(null);
+          }}
+          onClose={close}
+        />
+      ) : null}
       <ul>
-        {groups.map((group, index) => {
-          const share = shares[index];
-          const minutes = share?.minutes ?? 0;
-          const over = Math.round(minutes / weeks - group.budget);
-          const name = called(group);
-          return (
-            <li key={group.id} data-open={open === group.id ? "" : undefined}>
-              <button type="button" className="group" aria-expanded={open === group.id} onClick={() => setOpen(open === group.id ? null : group.id)}>
-                <span className="group-name" data-user-content="" style={{ fontWeight: weight(minutes / most) }}>
-                  {name || t("Without a name")}
-                </span>
-                <span className="group-hours" translate="no">
-                  {words.hoursText(minutes)}
-                </span>
-                <span className="group-share" translate="no">
-                  {words.percent(whole ? minutes / whole : 0)}
-                </span>
-                <Strip hours={share?.hours ?? []} of={most} />
-                {group.budget > 0 && weeks >= 1 ? (
-                  <span className="group-budget" data-over={over > 0 ? "" : undefined} translate="no">
-                    {over === 0
-                      ? t("Exactly the budget")
-                      : over > 0
-                        ? t("{hours} a week over the budget", { hours: words.duration(over) })
-                        : t("{hours} a week under the budget", { hours: words.duration(-over) })}
-                  </span>
-                ) : null}
-              </button>
-              {open === group.id ? <Details group={group} index={index} choices={choices} onChange={(part, label) => change(group.id, part, label)} onUp={index > 0 ? () => onGroups(groups.map((one, at) => (at === index - 1 ? group : at === index ? groups[index - 1] : one))) : undefined} onRemove={() => onGroups(groups.filter(({ id }) => id !== group.id))} /> : null}
-            </li>
-          );
-        })}
-        {rest && (rest.minutes > 0 || !groups.length) ? (
+        {groups.map((one, index) => (
+          <li key={one.id} data-open={open === one.id ? "" : undefined}>
+            <button type="button" id={buttonOf(one.id)} className="group" aria-expanded={open === one.id} onClick={() => (open === one.id ? close() : setOpen(one.id))}>
+              <Row name={called(one) || t("Without a name")} total={totalOf(shares[index], one)} />
+            </button>
+          </li>
+        ))}
+        {rest && (rest.after.minutes > 0 || !groups.length) ? (
           <li>
             <div className="group">
-              <span className="group-name" style={{ fontWeight: weight(rest.minutes / most) }}>
-                In no group
-              </span>
-              <span className="group-hours" translate="no">
-                {words.hoursText(rest.minutes)}
-              </span>
-              <span className="group-share" translate="no">
-                {words.percent(whole ? rest.minutes / whole : 0)}
-              </span>
-              <Strip hours={rest.hours} of={most} />
+              <Row name={t("In no group")} total={totalOf(rest)} />
             </div>
           </li>
         ) : null}
@@ -113,7 +109,7 @@ export function Groups({ words, groups, shares, series, groupOf, calendars, week
             {ideas.map(({ word, minutes }) => (
               <button key={word} type="button" className="idea" onClick={() => add(word, [{ by: "title", text: word }])}>
                 <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-                {word} <small>{words.hoursText(minutes)}</small>
+                {word} <small>{words.duration(minutes)}</small>
               </button>
             ))}
           </div>
@@ -123,10 +119,55 @@ export function Groups({ words, groups, shares, series, groupOf, calendars, week
   );
 }
 
-function Details({ group, index, choices, onChange, onUp, onRemove }: { group: Group; index: number; choices: Record<Exclude<By, "title">, string[]>; onChange: (part: Partial<Group>, label?: string) => void; onUp?: () => void; onRemove: () => void }) {
+function Row({ name, total }: { name: string; total: Total }) {
+  return (
+    <>
+      <span className="group-name" data-user-content="" style={total.style}>
+        {name}
+      </span>
+      <Figures total={total} />
+    </>
+  );
+}
+
+const Figures = ({ total: { hours, percent, strip, most, budget, over, leaning } }: { total: Total }) => (
+  <>
+    <span className="group-hours" data-changed={leaning} translate="no">
+      {hours}
+    </span>
+    <span className="group-share" translate="no">
+      {percent}
+    </span>
+    <Strip hours={strip} of={most} />
+    {budget ? (
+      <span className="group-budget" data-over={over ? "" : undefined} translate="no">
+        {budget}
+      </span>
+    ) : null}
+  </>
+);
+
+type DetailsProps = {
+  group: Group;
+  total: Total;
+  choices: Record<Exclude<By, "title">, string[]>;
+  onChange: (part: Partial<Group>, label?: string) => void;
+  onUp?: () => void;
+  onRemove: () => void;
+  onClose: () => void;
+};
+
+function Details({ group, total, choices, onChange, onUp, onRemove, onClose }: DetailsProps) {
   const id = useId();
+  const box = useRef<HTMLElement>(null);
   const [by, setBy] = useState<By>("title");
   const [text, setText] = useState("");
+  // It opens above the button that was pressed, so the eyes and the keys are taken along.
+  useEffect(() => {
+    const target = box.current;
+    if (!target?.contains(document.activeElement)) target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, []);
   const add = () => {
     const clean = text.trim();
     if (!clean) return;
@@ -135,13 +176,14 @@ function Details({ group, index, choices, onChange, onUp, onRemove }: { group: G
   };
   const list = by === "title" ? [] : choices[by];
   return (
-    <div className="group-details">
-      <div className="fields">
-        <label>
-          <span>Name</span>
+    <section ref={box} className="group-details" tabIndex={-1} aria-label="The open group">
+      <div className="group">
+        <span className="group-name" style={total.style}>
           <input
             type="text"
             className="text"
+            aria-label="Name"
+            placeholder="Name of the group"
             maxLength={60}
             data-user-content=""
             // biome-ignore lint/a11y/noAutofocus: a new group has no name yet, and typing one is the next step
@@ -149,11 +191,8 @@ function Details({ group, index, choices, onChange, onUp, onRemove }: { group: G
             value={called(group)}
             onChange={(event) => onChange({ name: event.currentTarget.value, ours: false }, `name ${group.id}`)}
           />
-        </label>
-        <div className="budget">
-          <label htmlFor={`${id}-budget`}>Budget, hours a week</label>
-          <NumberField id={`${id}-budget`} label="Budget, hours a week" value={group.budget / 60} min={0} max={168} step={0.5} onChange={(hours) => onChange({ budget: Math.round(hours * 60) }, `budget ${group.id}`)} />
-        </div>
+        </span>
+        <Figures total={total} />
       </div>
       {group.rules.length ? (
         <ul className="rules">
@@ -167,7 +206,7 @@ function Details({ group, index, choices, onChange, onUp, onRemove }: { group: G
           ))}
         </ul>
       ) : (
-        <p className="none">Add a rule, and the meetings it fits move into this group.</p>
+        <p>Add a rule, and the meetings it fits move into this group.</p>
       )}
       <form
         className="new-rule"
@@ -213,7 +252,14 @@ function Details({ group, index, choices, onChange, onUp, onRemove }: { group: G
           Add rule
         </button>
       </form>
+      <div className="budget">
+        <label htmlFor={`${id}-budget`}>Budget, hours a week</label>
+        <NumberField id={`${id}-budget`} label="Budget, hours a week" value={group.budget / 60} min={0} max={168} step={0.5} onChange={(hours) => onChange({ budget: Math.round(hours * 60) }, `budget ${group.id}`)} />
+      </div>
       <div className="row">
+        <button type="button" className="btn" onClick={onClose}>
+          Done
+        </button>
         {onUp ? (
           <button type="button" className="plain" onClick={onUp}>
             <ArrowUp size={18} strokeWidth={2} aria-hidden="true" />
@@ -224,8 +270,8 @@ function Details({ group, index, choices, onChange, onUp, onRemove }: { group: G
           <Trash2 size={18} strokeWidth={2} aria-hidden="true" />
           Remove group
         </button>
-        {index === 0 ? <small>A meeting goes to the first group that fits.</small> : null}
+        <small>A meeting goes to the first group that fits.</small>
       </div>
-    </div>
+    </section>
   );
 }

@@ -17,16 +17,16 @@ export const kinds: readonly { kind: Kind; name: string; show: string }[] = [
 
 export function YearBand({ scene, onPeriod }: { scene: Scene; onPeriod: (period: Period) => void }) {
   const { words, period, findings } = scene;
-  const { load, range, years } = findings;
+  const { filtered, range, years } = findings;
   const [over, setOver] = useState<number | null>(null);
   const year = yearOf(period.day);
   const [first, last] = [Math.min(...years, year), Math.max(...years, year)];
   /** The same date a year later or earlier. */
   const leap = (by: number) => onPeriod({ ...period, day: step({ kind: "year", day: period.day }, by).day });
   const textOf = (day: number) => {
-    const one = load.days[day - load.days[0].day];
+    const one = filtered.days[day - filtered.days[0].day];
     if (!one) return words.day(day);
-    return `${words.day(day)}: ${one.works ? t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(one.busy), whole: words.hoursText(one.whole) }) : t("not a working day")}`;
+    return `${words.day(day)}: ${one.works ? t("{busy} in meetings, {whole} left in one piece", { busy: words.duration(one.busy), whole: words.duration(one.whole) }) : t("not a working day")}`;
   };
   return (
     <section className="band" aria-label="The year">
@@ -52,7 +52,7 @@ export function YearBand({ scene, onPeriod }: { scene: Scene; onPeriod: (period:
       <div className="band-field">
         <Field
           words={words}
-          load={load}
+          load={filtered}
           chosen={range}
           day={period.day}
           label={t("Day of the year")}

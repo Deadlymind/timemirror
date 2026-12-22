@@ -1,21 +1,33 @@
 /*
-  The workspace is one screen on a wide window. The horizon of the dial runs
-  on to the right: above it stands what is planned, below it what is left.
+  The horizon of the dial runs on to the right: above it stands what is
+  planned, below it what is left over. A long list pushes that line down. Then
+  it runs down along the list and on below it, and both halves of it meet
+  again at the end of the list.
 */
 .desk {
   --bar: 60px;
   --band: 168px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+}
+:root:has(.desk) {
+  /* The tools stay at the top, the line of what is left over at the bottom. */
+  --k-toast-bottom: 82px;
+  scroll-padding-block: 72px 86px;
+}
+.narrow-only {
+  display: none;
 }
 
 /* ---- The tools ---- */
 .bar {
+  position: sticky;
+  z-index: 6;
+  top: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: var(--bar);
-  padding: 4px var(--gutter) 10px;
+  padding: 8px var(--gutter);
+  background: var(--ground);
 }
 .bar .btn {
   min-height: 44px;
@@ -35,7 +47,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bar .btn.hours-button {
+.bar .btn:is(.open, .hours-button) {
   flex: none;
 }
 .bar .short {
@@ -104,6 +116,14 @@
   width: 100%;
   height: 8px;
   accent-color: #1f1b3a;
+}
+/* What a message says about a calendar, line by line. */
+.notes {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0 0;
+  font-size: 15px;
+  line-height: 1.3;
 }
 
 /* ---- The year ---- */
@@ -189,127 +209,91 @@
   display: none;
 }
 
-/* ---- The dial and the two panes ---- */
+/* ---- The dial and the two halves ---- */
 .plane {
-  --room: max(560px, calc(100svh - var(--head) - var(--bar) - var(--band)));
+  /* The dial, the way from its top to the horizon and from there to its end, and the height of the line that stays. */
+  --dial: clamp(430px, calc(100svh - var(--head) - var(--bar) - var(--band) - 36px), 44vw);
+  --above: calc(16px + var(--dial) / 2);
+  --below: calc(var(--dial) / 2 + 20px);
+  --sill: 66px;
+  --side: clamp(18px, 2.2vw, 40px);
   position: relative;
   display: grid;
-  grid-template-columns: min(var(--room), 47vw) minmax(0, 1fr);
-  grid-template-rows: calc(var(--room) / 2) calc(var(--room) / 2);
-  column-gap: clamp(18px, 2.4vw, 44px);
-  padding: 0 var(--gutter);
-  background: linear-gradient(var(--ground) calc(var(--room) / 2), var(--water) 0);
-}
-.plane::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: calc(var(--room) / 2 - 1.5px);
-  height: 3px;
-  background: var(--ink);
+  background: var(--water);
 }
 .dial-pane {
   position: relative;
-  grid-row: 1 / 3;
-  display: grid;
-  align-content: center;
 }
 .dial-pane .dial {
-  width: min(100%, calc(var(--room) - 20px));
+  width: var(--dial);
   margin-inline: auto;
 }
-.corner {
-  position: absolute;
-  z-index: 1;
-  top: 12px;
+.when {
+  display: flex;
+  align-items: center;
   line-height: 1.12;
 }
-.corner.start {
-  inset-inline-start: 0;
+.when p {
   display: grid;
   font-size: 18px;
 }
-/* Lower down the circle leaves less room. */
-.corner.start span {
-  max-width: 7.2em;
-  text-wrap: balance;
-}
-.corner.start strong {
+.when strong {
   font-size: 25px;
   font-weight: 750;
 }
-.corner.end {
-  inset-inline-end: -8px;
-  top: 8px;
+.steps {
+  display: inline-flex;
 }
-.pane {
-  --pane: var(--ground);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-width: 0;
-  min-height: 0;
+/* In the corners the circle leaves free. */
+.dial-pane .when > * {
+  position: absolute;
+  z-index: 1;
+}
+.dial-pane .when p {
+  top: 12px;
+  inset-inline-start: var(--gutter);
+}
+.dial-pane .steps {
+  top: 8px;
+  inset-inline-end: 2px;
 }
 .chosen,
 .pane.filters-pane,
 .deck {
   display: none;
 }
-.planned,
-.left-pane {
+.pane {
+  --pane: var(--ground);
+  min-width: 0;
+}
+.planned {
   container: pane / inline-size;
+  background: var(--ground);
 }
 .pane > header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 18px;
-  padding: 12px 0 4px;
 }
-.pane > h2,
-.pane > header > h2 {
+.planned > header {
+  padding: 14px 0 6px;
+}
+.pane h2 {
   font-size: 34px;
   line-height: 1;
 }
-.pane > header > p {
+.summary {
   flex: 1 1 14em;
   color: var(--muted);
   font-size: 18px;
   line-height: 1.2;
 }
-.scroll {
-  position: relative;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+.summary[data-changed] {
+  font-variation-settings: "slnt" -12;
 }
-.planned .scroll {
+.list {
   container: list / inline-size;
-  padding-bottom: 16px;
-}
-/* What is cut off at the side fades, until the list has been moved there. */
-@property --more {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@supports (animation-timeline: scroll(self inline)) {
-  .planned .scroll {
-    mask-image: linear-gradient(to left, #0000, #000 var(--more));
-    animation: more linear both;
-    animation-timeline: scroll(self inline);
-  }
-  [dir="rtl"] .planned .scroll {
-    mask-image: linear-gradient(to right, #0000, #000 var(--more));
-  }
-}
-@keyframes more {
-  from,
-  85% {
-    --more: 56px;
-  }
-  to {
-    --more: 0px;
-  }
 }
 .tabs {
   display: flex;
@@ -328,13 +312,9 @@
 .tabs button:hover {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
-.tall {
-  align-self: center;
-  margin-inline: -10px -8px;
-}
 /* With less room the summary moves below the title and the tabs. */
-@container pane (max-width: 760px) {
-  .planned > header > p {
+@container pane (max-width: 860px) {
+  .planned .summary {
     order: 1;
     flex: 1 1 100%;
   }
@@ -342,20 +322,78 @@
     margin-inline-start: auto;
   }
 }
-@media (min-width: 1001px) {
-  /* The horizon stays whole below the list. */
-  .planned {
-    padding-bottom: 2px;
+
+/* Both halves share the grid, so that the line between them can stay in view for as long as the list goes on. */
+@media (min-width: 721px) {
+  .left-pane {
+    display: contents;
   }
-  /* The list covers what is left over, and the horizon ends at the dial. */
-  .plane[data-tall] .planned {
-    position: relative;
-    grid-row: 1 / 3;
-    margin-inline-end: calc(var(--gutter) * -1);
-    padding-inline-end: var(--gutter);
+  .left-pane > header {
+    align-self: end;
+    position: sticky;
+    z-index: 3;
+    bottom: 0;
+    align-items: center;
+    align-content: center;
+    min-height: calc(var(--sill) + 1.5px);
+    border-top: 3px solid var(--ink);
+    background: var(--water);
+  }
+}
+@media (min-width: 1001px) {
+  .plane {
+    grid-template-columns: calc(var(--gutter) + var(--dial) + clamp(18px, 3vw, 60px)) minmax(0, 1fr);
+    grid-template-rows: minmax(var(--above), auto) var(--sill) calc(var(--below) - var(--sill)) auto;
+    overflow: clip;
+  }
+  .dial-pane {
+    grid-area: 1 / 1 / 4 / 2;
+    align-self: start;
+    isolation: isolate;
+    position: sticky;
+    z-index: 1;
+    top: max(var(--bar), calc((100svh + var(--bar) - var(--dial) - 36px) / 2));
+    height: calc(var(--above) + var(--below));
+    padding: 16px 14px 0 var(--gutter);
+  }
+  [dir="rtl"] .dial-pane {
+    padding: 16px var(--gutter) 0 14px;
+  }
+  /* The ground above the horizon. It also covers the line beside the list as far as that is above the horizon. */
+  .dial-pane::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -100vh -3px calc(var(--below) - 1.5px) 0;
+    border-bottom: 3px solid var(--ink);
     background: var(--ground);
   }
-  .plane[data-tall] .left-pane {
+  [dir="rtl"] .dial-pane::before {
+    inset-inline: 0 -3px;
+  }
+  .planned {
+    grid-area: 1 / 2;
+    padding: 0 var(--gutter) 26px var(--side);
+    border-inline-start: 3px solid var(--ink);
+  }
+  .left-pane > header {
+    grid-area: 1 / 2 / 3 / 3;
+    padding: 0 var(--gutter) 0 calc(var(--side) + 3px);
+  }
+  .left {
+    grid-area: 3 / 2 / 5 / 3;
+    padding: 6px var(--gutter) 40px calc(var(--side) + 3px);
+  }
+  [dir="rtl"] .planned {
+    padding: 0 var(--side) 26px var(--gutter);
+  }
+  [dir="rtl"] .left-pane > header {
+    padding: 0 calc(var(--side) + 3px) 0 var(--gutter);
+  }
+  [dir="rtl"] .left {
+    padding: 6px calc(var(--side) + 3px) 40px var(--gutter);
+  }
+  .pane .when {
     display: none;
   }
 }
@@ -372,7 +410,7 @@
 .pane thead th {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: var(--bar);
   height: 36px;
   padding: 0 8px;
   background: var(--pane);
@@ -381,16 +419,19 @@
   text-align: start;
   white-space: nowrap;
 }
-.pane thead th button {
+.pane thead th > button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-height: 32px;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
   white-space: nowrap;
   overflow-wrap: normal;
   hyphens: manual;
 }
-.pane thead th button:hover {
+.pane thead th > button:hover {
   color: var(--ink);
   text-decoration: underline;
 }
@@ -419,18 +460,9 @@
 .pane table :is(th, td):last-child {
   padding-inline-end: 0;
 }
-/* The name takes what the other columns leave, and stays in place when they have to be moved sideways. */
+/* The name takes what the other columns leave. */
 .meetings :is(td, th:not(.wide)) {
   width: 1%;
-}
-.meetings th.wide {
-  position: sticky;
-  z-index: 1;
-  inset-inline-start: 0;
-  background: var(--pane);
-}
-.meetings thead th.wide {
-  z-index: 3;
 }
 .meetings .strip {
   min-width: 150px;
@@ -444,14 +476,23 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 0.16em;
 }
-.pane tr[data-change="out"] .name span {
+/* What has not happened leans, what would not take place is crossed out. */
+.pane tr[data-new] .figure > span:not(.cell-name),
+.pane [data-changed] {
   font-variation-settings: "slnt" -12;
+}
+.pane tr[data-gone] .name span {
+  font-variation-settings: "slnt" -12;
+  text-decoration: line-through;
+}
+.pane tr[data-gone] .figure > span:not(.cell-name) {
+  color: var(--muted);
   text-decoration: line-through;
 }
 .pane .name {
   display: block;
   width: 100%;
-  min-height: 27px;
+  min-height: 25px;
   text-align: start;
   font-size: 20px;
   overflow-wrap: break-word;
@@ -512,7 +553,7 @@
     :where(html:not([lang="en"])) .meetings thead th {
       height: 44px;
     }
-    :where(html:not([lang="en"])) .meetings thead th button {
+    :where(html:not([lang="en"])) .meetings thead th > button {
       line-height: 1;
       text-align: inherit;
       white-space: normal;
@@ -544,7 +585,7 @@
     .meetings thead th {
       height: 44px;
     }
-    .meetings thead th button {
+    .meetings thead th > button {
       line-height: 1;
       text-align: inherit;
       white-space: normal;
@@ -577,8 +618,10 @@
   padding: 18px 0;
   color: var(--muted);
 }
-.btn.more {
-  margin: 14px 0;
+.list-foot {
+  gap: 4px 18px;
+  padding-top: 12px;
+  font-size: 18px;
 }
 .plain {
   display: inline-flex;
@@ -587,6 +630,7 @@
   min-height: 34px;
   font-size: 18px;
   font-weight: 600;
+  text-align: start;
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -608,8 +652,12 @@
   stroke-width: 1.4;
   vector-effect: non-scaling-stroke;
 }
-.days tr[data-off] {
+.days tr[data-off],
+.days .says {
   color: var(--muted);
+}
+.pane .days .says {
+  text-align: end;
 }
 
 /* ---- Groups ---- */
@@ -617,7 +665,7 @@
   display: grid;
   gap: 14px;
 }
-.groups li + li {
+.groups > ul > li + li {
   border-top: 1px solid var(--hair);
 }
 .group {
@@ -633,6 +681,11 @@
 }
 button.group:hover .group-name {
   text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.groups li[data-open] .group-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.16em;
 }
 .group-name {
@@ -657,24 +710,45 @@ button.group:hover .group-name {
   color: var(--bad);
   font-weight: 650;
 }
+/* The group that is being changed, with its total in view. */
 .group-details {
   display: grid;
   gap: 14px;
-  padding: 6px 0 18px;
+  margin-top: 4px;
+  padding: 8px 18px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  scroll-margin-block: 72px 86px;
+}
+.group-details:focus {
+  outline: none;
+}
+.group-details .text {
+  font-weight: inherit;
+}
+.group-details .group-name .text {
+  font-size: 24px;
+}
+.group-details .group {
+  padding-bottom: 0;
+}
+.budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 18px;
 }
 .fields {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 18px;
 }
-.fields label,
-.fields .budget {
+.fields label {
   display: grid;
   gap: 4px;
   font-size: 18px;
-}
-.fields label:first-child:has(.text) {
-  flex: 1 1 12em;
 }
 .text,
 .new-rule select,
@@ -697,7 +771,7 @@ button.group:hover .group-name {
   flex-wrap: wrap;
   gap: 6px 10px;
 }
-.groups .rules li {
+.rules li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -744,25 +818,26 @@ button.group:hover .group-name {
 /* ---- Left over ---- */
 .left {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   align-content: start;
-  gap: 10px clamp(20px, 2.6vw, 44px);
+  gap: 18px clamp(20px, 2.6vw, 44px);
 }
 .left-free,
 .left-if {
   display: grid;
   align-content: start;
+  justify-items: start;
   gap: 10px;
   min-width: 0;
 }
+.left :is(.slider, .blocks, .changes, [role="status"]) {
+  width: 100%;
+}
 .left .slider label,
-.left legend,
-.left figcaption,
-.left h3 {
+.left legend {
   font-size: 18px;
   font-weight: 650;
   line-height: 1.2;
-  letter-spacing: 0;
 }
 .left .slider input,
 .left .slider .number {
@@ -803,46 +878,19 @@ button.group:hover .group-name {
   font-size: 22px;
   font-weight: 750;
 }
-.weeks figcaption {
-  margin-bottom: 5px;
+.left-hint {
+  max-width: 32em;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.3;
 }
-.weeks-box {
-  position: relative;
+.left .back {
+  min-height: 0;
+  font-size: 18px;
 }
-.weeks-box svg {
-  width: 100%;
-  height: clamp(70px, calc(var(--room) / 2 - 234px), 210px);
-  cursor: pointer;
+.left .back strong {
+  font-size: 28px;
 }
-/* Free time is drawn in lines everywhere, so stripes of the ground cut these bars up. */
-.weeks-box::after {
-  content: "";
-  position: absolute;
-  inset: calc(100% * 44 / 104 - 1px) 0 0;
-  border-top: 2px solid var(--ink);
-  background: repeating-linear-gradient(var(--water) 0 1.5px, transparent 1.5px 4px);
-  pointer-events: none;
-}
-.weeks .busy,
-.weeks .whole {
-  fill: var(--ink);
-}
-.weeks .was {
-  fill: color-mix(in srgb, var(--ink) 32%, transparent);
-}
-.weeks .more {
-  fill: var(--warm);
-}
-.weeks-chosen {
-  position: absolute;
-  z-index: 1;
-  inset-block: 0;
-  min-width: 6px;
-  margin-inline: -1px;
-  border: 2px solid var(--warm);
-  pointer-events: none;
-}
-.breakers li,
 .changes li {
   display: flex;
   align-items: center;
@@ -851,31 +899,12 @@ button.group:hover .group-name {
   border-top: 1px solid var(--hair);
   font-size: 19px;
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
 }
-.breakers h3 {
-  margin-bottom: 4px;
-}
-.breakers b,
 .changes b {
   flex: 1;
   min-width: 0;
   font-weight: 600;
   overflow-wrap: break-word;
-}
-.changes .back {
-  min-height: 0;
-  margin-bottom: 8px;
-  line-height: 1.12;
-}
-.changes .back strong {
-  font-size: 28px;
-}
-@container pane (max-width: 560px) {
-  .left {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-  }
 }
 .how {
   display: grid;
@@ -950,32 +979,50 @@ input[type="checkbox"] {
 .money {
   display: grid;
   gap: 6px;
+  font-weight: 400;
+  white-space: normal;
+  text-align: start;
 }
 
-/* ---- Save ---- */
-.saves {
-  width: min(400px, calc(100vw - 16px));
+/* ---- Menus ---- */
+.mores {
+  width: min(320px, calc(100vw - 16px));
 }
+.more-item,
 .save-item {
   display: flex;
   align-items: center;
   gap: 14px;
   width: calc(100% + 16px);
-  min-height: 56px;
+  min-height: 48px;
   margin-inline: -8px;
   padding: 6px 8px;
   text-align: start;
   line-height: 1.15;
 }
-.save-item:hover {
+.save-item {
+  min-height: 56px;
+}
+:is(.more-item, .save-item):hover:not(:disabled) {
   background: color-mix(in srgb, var(--coral) 24%, transparent);
 }
-.save-item svg {
+.more-item:disabled {
+  color: var(--muted);
+}
+:is(.more-item, .save-item) svg {
   flex: none;
 }
 .save-item span {
   display: grid;
   gap: 1px;
+}
+.saves {
+  width: min(400px, calc(100vw - 16px));
+}
+.saves-note {
+  margin-bottom: 6px;
+  font-variation-settings: "slnt" -12;
+  font-weight: 600;
 }
 .saves hr {
   margin: 8px 0;
@@ -1006,34 +1053,11 @@ input[type="checkbox"] {
   .bar .short {
     display: inline;
   }
-  /* The words stay for screen readers. */
-  .bar .open {
-    position: relative;
-  }
-  .bar .open span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
-
-/* A small window: what is left over grows as long as it has to, and the page scrolls. */
-@media (max-width: 1120px) {
+/* The list needs its columns more than the dial its size. */
+@media (min-width: 1001px) and (max-width: 1120px) {
   .plane {
-    grid-template-columns: min(var(--room), 41vw) minmax(0, 1fr);
-    grid-template-rows: calc(var(--room) / 2) auto;
-  }
-  .dial-pane {
-    align-self: start;
-    height: var(--room);
-  }
-  .left-pane .scroll {
-    overflow: visible;
-  }
-  .left-pane {
-    padding-bottom: 32px;
+    --dial: clamp(400px, calc(100svh - var(--head) - var(--bar) - var(--band) - 36px), 41vw);
   }
 }
 
@@ -1043,11 +1067,8 @@ input[type="checkbox"] {
     --bar: 52px;
     --band: 100px;
   }
-  .plane {
-    --room: max(480px, calc(100svh - var(--head) - var(--bar) - var(--band)));
-  }
   .bar {
-    padding-block: 0 8px;
+    padding-block: 2px 6px;
   }
   .band {
     grid-template-columns: minmax(264px, max-content) minmax(0, 1fr);
@@ -1075,90 +1096,87 @@ input[type="checkbox"] {
   .band .field {
     --tall: 62px;
   }
-  .corner.start {
+  .plane {
+    --sill: 56px;
+  }
+  .dial-pane .when p {
     font-size: 17px;
   }
-  .corner.start strong {
+  .dial-pane .when strong {
     font-size: 22px;
   }
-  .corner.end {
+  .dial-pane .steps {
     top: 4px;
   }
-  .pane > header {
-    padding-top: 8px;
-  }
-  .left,
-  .left-free,
-  .left-if {
-    row-gap: 7px;
-  }
-  .left .slider input,
-  .left .slider .number {
-    height: 34px;
-    min-height: 34px;
-  }
-  .blocks legend,
-  .weeks figcaption {
-    margin-bottom: 3px;
-  }
-  .blocks button {
-    min-height: 34px;
-  }
-  .weeks-box svg {
-    height: clamp(44px, calc(var(--room) / 2 - 201px), 210px);
-  }
-  .breakers h3 {
-    margin-bottom: 2px;
-  }
-  .breakers li,
-  .changes li {
-    min-height: 30px;
+  .planned > header {
+    padding: 8px 0 2px;
   }
 }
 
-/* A tablet: the dial on top, the panes below it. */
+/* A tablet and a phone: one below the other, the ground changes at the middle of the dial. */
 @media (max-width: 1000px) {
   .plane {
-    --room: min(100vw - 2 * var(--gutter), 720px);
+    --top: 16px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--room) auto auto;
+  }
+  .dial-pane {
+    padding: var(--top) 0 20px;
+    background: linear-gradient(var(--ground) calc(var(--top) + var(--dial) / 2 - 1.5px), var(--ink) 0 calc(var(--top) + var(--dial) / 2 + 1.5px), var(--water) 0);
+  }
+  .pane {
+    padding-inline: var(--gutter);
+  }
+  .planned .find {
+    display: block;
+    margin: 6px 0;
+  }
+  .bar .find {
+    display: none;
+  }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  .plane {
+    --dial: min(100vw - 2 * var(--gutter), 520px);
+    grid-template-rows: auto auto var(--sill) auto;
   }
   .dial-pane {
     grid-row: 1;
   }
-  .tall {
-    display: none;
-  }
-  .scroll {
-    overflow: visible;
-  }
   .planned {
-    margin-top: 8px;
+    grid-row: 2;
+    padding-bottom: 26px;
   }
-  .left-pane {
-    padding-bottom: 40px;
+  .left-pane > header {
+    grid-area: 2 / 1 / 4 / 2;
+    padding-inline: var(--gutter);
   }
-  .pane {
-    --pane: var(--water);
+  .left {
+    grid-row: 4;
+    padding: 6px var(--gutter) 40px;
   }
-  .corner.start span {
-    max-width: none;
+  /* The title and the week in one line, what they come to and the lists below. */
+  .planned > header {
+    align-items: center;
   }
-}
-@media (min-width: 721px) and (max-width: 1000px) {
+  .planned .summary {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .planned .tabs {
+    order: 2;
+    flex: 1 1 100%;
+    margin-inline: -12px;
+  }
+  .pane .when {
+    margin-inline: auto -10px;
+    text-align: end;
+  }
+  .left-pane .when {
+    order: 1;
+  }
   .bar {
     flex-wrap: wrap;
     gap: 6px;
-  }
-  .bar .find {
-    flex: 1 1 110px;
-  }
-  .bar .find svg {
-    display: none;
-  }
-  .bar .find input,
-  [dir="rtl"] .bar .find input {
-    padding-inline: 4px;
   }
   .bar .btn {
     padding-inline: 12px;
@@ -1170,10 +1188,20 @@ input[type="checkbox"] {
 
 /* A phone: one thing at a time, chosen at the thumb. */
 @media (max-width: 720px) {
+  :root:has(.desk) {
+    --k-toast-bottom: calc(72px + env(safe-area-inset-bottom));
+    scroll-padding-block: 66px 76px;
+  }
+  .narrow-only {
+    display: inline;
+  }
+  .wide-only {
+    display: none;
+  }
   .desk {
+    --bar: 56px;
     --deck: calc(62px + env(safe-area-inset-bottom));
     min-height: calc(100svh - var(--head));
-    align-content: start;
     padding-bottom: var(--deck);
   }
   /* The water reaches down to the thumb. */
@@ -1181,34 +1209,49 @@ input[type="checkbox"] {
     background: var(--water);
   }
   .bar {
-    position: sticky;
-    z-index: 4;
-    top: 0;
+    gap: 4px;
     padding: 6px 12px;
-    background: var(--ground);
   }
-  .bar .btn:is(.open, .hours-button),
-  .bar .find,
-  .bar > .round {
+  .bar .btn.hours-button {
+    display: none;
+  }
+  /* The words matter more than the picture. */
+  .bar .open {
+    max-width: 104px;
+    min-width: min-content;
+    padding: 3px 10px;
+    font-size: 18px;
+    line-height: 1;
+    white-space: normal;
+  }
+  .bar .open svg {
     display: none;
   }
   .bar .btn.calendars-button {
     flex: 1;
     justify-content: flex-start;
-    padding-inline: 4px;
+    gap: 7px;
+    padding-inline: 6px 2px;
     container-type: inline-size;
   }
   .bar .btn.quiet span {
     max-width: none;
   }
   /* The picture alone says more than two letters of a word. */
-  @container (max-width: 84px) {
+  @container (max-width: 78px) {
     .bar .calendars-button span {
       position: absolute;
       width: 1px;
       height: 1px;
       clip-path: inset(50%);
     }
+  }
+  .bar-end {
+    gap: 0;
+  }
+  .bar-end .save {
+    margin-inline-start: 4px;
+    padding-inline: 14px;
   }
   .band {
     grid-template-columns: minmax(0, 1fr);
@@ -1254,13 +1297,9 @@ input[type="checkbox"] {
     display: inline;
   }
   .plane {
-    --room: calc(100vw - 12px);
-    grid-template-rows: auto;
-    padding: 0;
+    --dial: calc(100vw - 12px);
+    --top: 58px;
     background: none;
-  }
-  .plane::before {
-    display: none;
   }
   .plane > * {
     grid-area: 1 / 1;
@@ -1280,17 +1319,12 @@ input[type="checkbox"] {
     display: none;
   }
   .dial-pane {
-    padding: 58px 0 10px;
-    background: linear-gradient(var(--ground) calc(58px + var(--room) / 2 - 1.5px), var(--ink) 0 calc(58px + var(--room) / 2 + 1.5px), var(--water) 0);
+    padding-bottom: 10px;
   }
-  .dial-pane .dial {
-    width: var(--room);
-  }
-  .corner.start {
+  .dial-pane .when p {
     inset-inline-start: 14px;
-    max-width: none;
   }
-  .corner.end {
+  .dial-pane .steps {
     inset-inline-end: 4px;
   }
   /* It stays within reach of the thumb while the dial is longer than the screen. */
@@ -1329,27 +1363,39 @@ input[type="checkbox"] {
     padding-inline: 16px;
   }
   .planned {
-    --pane: var(--ground);
-    margin-top: 0;
+    padding-bottom: 24px;
   }
-  .planned .find {
-    display: block;
-    margin: 6px 0;
+  .pane > header {
+    align-items: center;
+    padding: 12px 0 6px;
+  }
+  .pane .when {
+    margin-inline-start: auto;
+    margin-inline-end: -10px;
+    text-align: end;
+  }
+  .pane .when p {
+    font-size: 17px;
+  }
+  .pane .when strong {
+    font-size: 20px;
+  }
+  .pane .summary {
+    order: 0;
+    flex: 1 1 100%;
   }
   .left-pane,
   .filters-pane {
     padding-bottom: 28px;
-    background: var(--water);
   }
   .pane.filters-pane {
-    display: grid;
-    grid-template-rows: none;
+    display: block;
     padding-top: 18px;
   }
-  .filters-pane > .check {
-    margin: 10px 0 24px;
+  .filters-pane .stack {
+    margin-bottom: 30px;
   }
-  .tabs {
+  .planned .tabs {
     flex: 1 1 100%;
     margin-inline: -4px;
   }
@@ -1380,10 +1426,10 @@ input[type="checkbox"] {
     padding: 0;
     background: none;
   }
-  .meetings thead th button {
+  .meetings thead th > button {
     min-height: 44px;
   }
-  .meetings thead :is(.what, .times, .people) {
+  .pane .meetings thead tr > :is(.what, .times, .people, .cost:not(:has(> button > span))) {
     display: none;
   }
   .meetings tbody tr {
@@ -1407,10 +1453,13 @@ input[type="checkbox"] {
     background: none;
     font-size: 19px;
   }
+  .pane .meetings tbody tr > td:empty {
+    display: none;
+  }
   .meetings tbody tr > th {
     flex: 1 1 100%;
   }
-  .meetings tbody tr:not([data-picked]) :is(.times, .people, .cost) {
+  .pane .meetings tbody tr:not([data-picked]) > :is(.times, .people, .cost) {
     display: none;
   }
   .meetings tbody tr > .what {
@@ -1431,25 +1480,30 @@ input[type="checkbox"] {
   .pane .days {
     font-size: 17px;
   }
+  .pane .days :is(th, td) {
+    padding-inline: 5px;
+  }
   .pane .days .name {
     font-size: 18px;
   }
-  .days tr > :nth-child(5) {
-    display: none;
+  .pane .days thead th {
+    white-space: normal;
+    line-height: 1;
   }
   .new-rule {
     grid-template-columns: minmax(0, 1fr);
   }
+  .group-details {
+    padding-inline: 12px;
+  }
   .plain,
   .idea,
   .blocks button,
-  .breakers li,
   .changes li {
     min-height: 44px;
   }
   .left {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
+    gap: 26px;
     padding-top: 8px;
   }
   .left-free,
@@ -1461,15 +1515,13 @@ input[type="checkbox"] {
     height: 44px;
     min-height: 44px;
   }
-  .weeks-box svg {
-    height: 120px;
-  }
   .rules .round,
   .changes .round {
     width: 44px;
     height: 44px;
   }
 
+  .mores,
   .saves {
     width: 100vw;
   }
@@ -1513,9 +1565,6 @@ input[type="checkbox"] {
   @page {
     size: A4 landscape;
     margin: 0;
-  }
-  .desk {
-    display: block;
   }
   .desk > :not(.print) {
     display: none !important;

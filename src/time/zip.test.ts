@@ -12,6 +12,10 @@ describe("ZIP archives", () => {
     expect(await text(files[0].bytes())).toBe(long);
     expect(await text(files[1].bytes())).toBe("short");
   });
+  it("leaves out folders, and the shadows a Mac adds", () => {
+    const files = openZip(archive(["Calendars/", "Calendars/work.ics", "__MACOSX/Calendars/._work.ics", "__MACOSX/._Calendars"].map((name) => ({ name, text: "", packed: false }))));
+    expect(files.map(({ name }) => name)).toEqual(["work.ics"]);
+  });
   it("knows an archive from a calendar", () => {
     expect(isZip(archive([{ name: "a", text: "", packed: false }]))).toBe(true);
     expect(isZip(new TextEncoder().encode("BEGIN:VCALENDAR and more than that"))).toBe(false);

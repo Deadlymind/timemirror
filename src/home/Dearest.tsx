@@ -9,7 +9,8 @@ import { useLocale } from "@/use-locale";
 import { shown, wordsIn } from "@/words";
 import { sampleSeries } from "./use-sample";
 
-const dearest = [...sampleSeries].sort((a, b) => b.personMinutes - a.personMinutes)[0];
+const dearest = [...sampleSeries].sort((a, b) => b.now.personMinutes - a.now.personMinutes)[0];
+const { times, minutes, personMinutes } = dearest.now;
 
 /** Four blocks, so that a phone can stack them. */
 function tally(times: number, people: number): { count: number; d: string }[] {
@@ -26,8 +27,8 @@ export function Dearest() {
   const words = wordsIn(useLocale());
   const [rate, setRate] = useState(45);
   const [currency, setCurrency] = useState("EUR");
-  const parts = useMemo(() => tally(dearest.times, dearest.people), []);
-  const hours = dearest.personMinutes / 60;
+  const parts = useMemo(() => tally(times, dearest.people), []);
+  const hours = personMinutes / 60;
   const price = words.money(hours * rate, currency);
   return (
     <section className="dearest">
@@ -41,8 +42,8 @@ export function Dearest() {
         <p translate="no">
           {t("{people} people, {times} times, {length} each: {hours} hours of work.", {
             people: words.number(dearest.people),
-            times: words.number(dearest.times),
-            length: words.duration(Math.round(dearest.minutes / dearest.times)),
+            times: words.number(times),
+            length: words.duration(Math.round(minutes / times)),
             hours: words.number(hours),
           })}
         </p>

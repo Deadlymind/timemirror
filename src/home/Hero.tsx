@@ -9,6 +9,8 @@ import { t } from "@/i18n";
 import { totalsOf } from "@/time/analyse";
 import { isoDate, type Range, rangeOf, step, weekdayOf, weekOf } from "@/time/clock";
 import { sampleDay } from "@/time/sample";
+import { Figure } from "@/ui/Figure";
+import { Gain } from "@/ui/Gain";
 import { FoldMark } from "@/ui/marks";
 import { useLocale } from "@/use-locale";
 import { shown, weight, wordsIn } from "@/words";
@@ -16,7 +18,7 @@ import { sampleRange, sampleSeries, useSample } from "./use-sample";
 
 /** Meetings one could do without. The one with Robin stays. */
 const offered = sampleSeries.filter(({ title }) => !/one-to-one|interview/i.test(title)).slice(0, 7);
-const most = offered[0].minutes;
+const most = offered[0].now.minutes;
 /** The colour of the hour in which a meeting usually falls. */
 const colourOf = (hours: readonly number[]) => sky[hours.indexOf(Math.max(...hours))];
 
@@ -34,8 +36,6 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
   const turn = useCallback((next: number) => setDay(Math.min(sampleRange[1] - 1, Math.max(sampleRange[0], next))), []);
   const go = (by: number) => turn(step({ kind: "week", day }, by).day);
 
-  const back = totals.now.busy - totals.after.busy;
-  const more = totals.after.whole - totals.now.whole;
   const address = `/editor/#day=${isoDate(day)}${[...out].map((key) => `&out=${encodeURIComponent(key)}`).join("")}`;
   const changed = out.size > 0;
   const title = t("Week {number}", { number: words.number(weekOf(day)) });
@@ -56,7 +56,7 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
           out={out}
           arrives
           label={t("Week of the year")}
-          valueText={`${title}, ${words.range(range)}: ${t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(sum.after.busy), whole: words.hoursText(sum.after.whole) })}`}
+          valueText={`${title}, ${words.range(range)}: ${t("{busy} in meetings, {whole} left in one piece", { busy: words.duration(sum.after.busy), whole: words.duration(sum.after.whole) })}`}
           onTurn={turn}
           onHover={setHover}
           onPick={(key) => onFold(key, !out.has(key))}
@@ -80,16 +80,10 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
             <>
               <p>
                 <span className="says">{t("in meetings")}</span>
-                <span className="figure" style={{ fontWeight: weight(sum.after.busy / Math.max(1, sum.capacity)), ...lean }}>
-                  {words.hours(sum.after.busy).value}
-                  <small>{words.hours(0).unit}</small>
-                </span>
+                <Figure words={words} minutes={sum.after.busy} style={{ fontWeight: weight(sum.after.busy / Math.max(1, sum.capacity)), ...lean }} />
               </p>
               <p>
-                <span className="figure" style={{ fontWeight: weight(sum.after.whole / Math.max(1, sum.capacity)), ...lean }}>
-                  {words.hours(sum.after.whole).value}
-                  <small>{words.hours(0).unit}</small>
-                </span>
+                <Figure words={words} minutes={sum.after.whole} style={{ fontWeight: weight(sum.after.whole / Math.max(1, sum.capacity)), ...lean }} />
                 <span className="says">{t("left in one piece")}</span>
               </p>
             </>
@@ -125,23 +119,19 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
         <fieldset className="outs">
           <legend className="sr">Which of these meetings could go?</legend>
           {/* The question turns into the answer, in the same place. */}
-          <p className="back" role="status" translate="no" data-changed={changed ? "" : undefined}>
+          <div role="status">
             {changed ? (
-              <>
-                <strong>{t("{hours} a year come back", { hours: words.hoursText(back) })}</strong>{" "}
-                <span>
-                  {t("and {hours} more stay in one piece.", { hours: words.hoursText(more) })}{" "}
-                  <button type="button" onClick={onReset}>
-                    {t("Put everything back")}
-                  </button>
-                </span>
-              </>
+              <Gain words={words} totals={totals} several={out.size > 1}>
+                <button type="button" onClick={onReset}>
+                  {t("Put everything back")}
+                </button>
+              </Gain>
             ) : (
-              <>
-                <strong>{t("Which of these could go?")}</strong> <span>{t("Take one out and see how many hours of the year come back.")}</span>
-              </>
+              <p className="back asks">
+                <strong>Which of these could go?</strong> <span>Take one out and see how many hours of the year come back.</span>
+              </p>
             )}
-          </p>
+          </div>
           {offered.map((one) => {
             const gone = out.has(one.key);
             return (
@@ -154,8 +144,8 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
                 onPointerEnter={(event) => event.pointerType === "mouse" && setPicked(one.key)}
                 onPointerLeave={() => setPicked(null)}
               >
-                <FoldMark gone={gone} colour={colourOf(one.hours)} />
-                <span translate="no" style={{ fontWeight: gone ? 300 : weight(one.minutes / most) }}>
+                <FoldMark gone={gone} colour={colourOf(one.now.hours)} />
+                <span translate="no" style={{ fontWeight: gone ? 300 : weight(one.now.minutes / most) }}>
                   {shown(one)}
                 </span>
               </button>

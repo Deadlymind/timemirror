@@ -1,8 +1,12 @@
-// Lays meetings over days and adds up: as the calendar is ("now") and as it
-// would be with the changes the visitor tries out ("after").
+// Lays meetings over days and adds up. Everything is worked out twice: as the
+// calendar is ("now") and as it would be with the changes the visitor tries
+// out ("after").
 import { type Placed, type Settings, type WhatIf, daysOfMeeting, endAfter, windowsOf } from "./calendar";
-import { DAY, mondayOf, type Range, weekdayOf } from "./clock";
-import { inside, join, lengthOf, type Measure, measure, type Span } from "./pieces";
+import { DAY, type Range, weekdayOf } from "./clock";
+import { join, lengthOf, type Measure, measure, type Span } from "./pieces";
+
+export type When = "now" | "after";
+export const both = ["now", "after"] as const satisfies readonly When[];
 
 /** One meeting on one day, in minutes of that day. */
 export type Entry = {
@@ -13,8 +17,10 @@ export type Entry = {
 };
 export type Day = {
   day: number;
-  /** It belongs to the working week. */
+  /** A day of work: one of the working weekdays, and no day off. */
   works: boolean;
+  /** Its meetings are added up. That goes for free weekdays too, and only a day off that is left out has none that count. */
+  counts: boolean;
   /** The calendar marks it as a day off. */
   off: boolean;
   entries: Entry[];
@@ -22,9 +28,16 @@ export type Day = {
   after: Measure;
 };
 
+/** The times that are taken on a day, without the meetings of one series. */
+const spansOf = ({ entries }: Pick<Day, "entries">, when: When, except?: string): Span[] =>
+  entries.flatMap((entry) => {
+    const span = entry[when];
+    return span && entry.placed.key !== except ? [span] : [];
+  });
+
 export function analyse(placed: readonly Placed[], [from, until]: Range, settings: Settings, whatIf: WhatIf, daysOff: ReadonlySet<number>): Day[] {
   const windows = windowsOf(settings);
-  const works = new Set(settings.weekdays);
+  const weekdays = new Set(settings.weekdays);
   const entries: Entry[][] = Array.from({ length: until - from }, () => []);
   for (const one of placed) {
     const [first, last] = daysOfMeeting(one.meeting);
@@ -40,153 +53,161 @@ export function analyse(placed: readonly Placed[], [from, until]: Range, setting
   return entries.map((list, index) => {
     const day = from + index;
     const off = daysOff.has(day);
+    const counts = !(off && settings.leaveOut);
     // A day that is not worked has no free pieces either: it is not time to plan with.
-    const open = works.has(weekdayOf(day)) && !(off && settings.leaveOut);
-    const now = measure(list.map((entry) => entry.now), open ? windows : [], settings.least);
+    const works = counts && weekdays.has(weekdayOf(day));
+    const measured = (when: When) => measure(spansOf({ entries: list }, when), works ? windows : [], settings.least);
+    const now = measured("now");
     const same = list.every(({ now: before, after }) => after && before[1] === after[1]);
-    const after = same ? now : measure(list.flatMap((entry) => (entry.after ? [entry.after] : [])), open ? windows : [], settings.least);
-    return { day, works: open, off, entries: list, now, after };
+    return { day, works, counts, off, entries: list, now, after: same ? now : measured("after") };
   });
 }
 
-type Sum = {
+/** Counts meetings: says for each one whether it is met for the first time. One that goes on past midnight stands on two days, and counts on the day it begins. */
+export function firstTime(): (placed: Placed) => boolean {
+  const met = new Set<Placed>();
+  return (placed) => !met.has(placed) && met.add(placed).has(placed);
+}
+
+/** Nothing would be different on these days. */
+export const isSame = (days: readonly Day[]): boolean => days.every(({ now, after }) => now === after);
+
+export type Sum = {
+  /** Meetings that take place. One that goes on past midnight counts once. */
+  meetings: number;
   /** Minutes taken in working hours. */
   busy: number;
+  /** Minutes of working time that are booked more than once. */
+  overlap: number;
+  /** Minutes taken before and after work. */
+  outside: number;
+  /** Minutes taken on weekdays that are free. */
+  free: number;
   /** Minutes in pieces that are long enough. */
   whole: number;
   pieces: number;
   longest: number;
 };
 export type Totals = {
-  meetings: number;
   /** Minutes of working time in the period. */
   capacity: number;
   workdays: number;
+  /** Working days that the calendar marks as days off. */
   daysOff: number;
-  /** Minutes booked more than once. */
-  overlap: number;
-  /** Minutes of meetings outside the working hours. */
-  outside: number;
-  /** Meetings on days that are not worked. They are in none of the sums. */
-  elsewhere: number;
+  /** Meetings on days off that are left out. They are in none of the sums. */
+  missed: number;
   now: Sum;
   after: Sum;
 };
 
-const add = (sum: Sum, day: Measure) => {
-  sum.busy += day.busy;
-  sum.whole += day.whole;
-  sum.pieces += day.pieces.length;
-  sum.longest = Math.max(sum.longest, day.longest);
-};
+const nothing = (): Sum => ({ meetings: 0, busy: 0, overlap: 0, outside: 0, free: 0, whole: 0, pieces: 0, longest: 0 });
 
-const nothing = (): Sum => ({ busy: 0, whole: 0, pieces: 0, longest: 0 });
-
-/** Only working days count. What lies on other days is drawn, but not added up. */
 export function totalsOf(days: readonly Day[], settings: Settings): Totals {
-  const windows = windowsOf(settings);
-  const perDay = lengthOf(windows);
+  const perDay = lengthOf(windowsOf(settings));
   const weekdays = new Set(settings.weekdays);
-  const seen = new Set<Placed>();
+  const totals: Totals = { capacity: 0, workdays: 0, daysOff: 0, missed: 0, now: nothing(), after: nothing() };
+  const met = { now: new Set<Placed>(), after: new Set<Placed>() };
   const others = new Set<Placed>();
-  const totals: Totals = { meetings: 0, capacity: 0, workdays: 0, daysOff: 0, overlap: 0, outside: 0, elsewhere: 0, now: nothing(), after: nothing() };
   for (const day of days) {
     if (day.off && weekdays.has(weekdayOf(day.day))) totals.daysOff += 1;
-    if (!day.works) {
+    if (!day.counts) {
       for (const { placed } of day.entries) others.add(placed);
       continue;
     }
-    let within = 0;
-    for (const { placed, now } of day.entries) {
-      seen.add(placed);
-      const part = inside(now, windows);
-      within += part;
-      totals.outside += now[1] - now[0] - part;
+    if (day.works) {
+      totals.workdays += 1;
+      totals.capacity += perDay;
     }
-    totals.overlap += within - day.now.busy;
-    totals.workdays += 1;
-    totals.capacity += perDay;
-    add(totals.now, day.now);
-    add(totals.after, day.after);
+    for (const when of both) {
+      const sum = totals[when];
+      const { busy, overlap, outside, whole, pieces, longest } = day[when];
+      sum.busy += busy;
+      sum.overlap += overlap;
+      sum[day.works ? "outside" : "free"] += outside;
+      sum.whole += whole;
+      sum.pieces += pieces.length;
+      sum.longest = Math.max(sum.longest, longest);
+      for (const entry of day.entries) if (entry[when]) met[when].add(entry.placed);
+    }
   }
-  totals.meetings = seen.size;
-  for (const one of others) if (!seen.has(one)) totals.elsewhere += 1;
+  for (const when of both) totals[when].meetings = met[when].size;
+  for (const one of others) if (!met.now.has(one)) totals.missed += 1;
   return totals;
 }
 
+export type Amount = {
+  /** How often it takes place. */
+  times: number;
+  /** Its full length, also outside the working hours. */
+  minutes: number;
+  /** Minutes times the people in the room. */
+  personMinutes: number;
+  /** Minutes per hour of the day. */
+  hours: number[];
+  /** Minutes that would come back in one piece if it did not exist. */
+  breaks: number;
+};
 /** All meetings with the same title, inside a period. */
 export type Series = {
   key: string;
   title: string;
   ours: boolean;
-  /** How often it takes place. */
-  times: number;
-  /** Its full length, also outside the working hours. */
-  minutes: number;
-  /** Minutes per hour of the day. */
-  hours: number[];
-  /** Minutes that would come back in one piece if it did not exist. */
-  breaks: number;
-  /** People in the room, on average. 1 when the file does not say. */
-  people: number;
-  /** Minutes times people. */
-  personMinutes: number;
   organiser?: string;
+  /** People in the room: what the visitor says, or the average of the file. 1 when nobody knows. */
+  people: number;
+  now: Amount;
+  after: Amount;
   /** One of its meetings, to sort it into a group. */
   sample: Placed;
 };
 
-export function seriesOf(days: readonly Day[], settings: Settings): Series[] {
-  const windows = windowsOf(settings);
-  const all = new Map<string, Series & { seen: Set<Placed> }>();
-  for (const { entries, works, now } of days) {
-    if (!works) continue;
-    const here = new Set<string>();
-    for (const { placed, now: span } of entries) {
-      let series = all.get(placed.key);
-      if (!series) {
-        const { title, ours, organiser } = placed.meeting;
-        series = { key: placed.key, title, ours: ours === true, times: 0, minutes: 0, hours: Array(24).fill(0), breaks: 0, people: 1, personMinutes: 0, organiser, sample: placed, seen: new Set() };
-        all.set(placed.key, series);
-      }
-      series.seen.add(placed);
-      series.minutes += span[1] - span[0];
-      series.personMinutes += (placed.meeting.people ?? 1) * (span[1] - span[0]);
-      for (let at = span[0]; at < span[1]; ) {
-        const hour = Math.floor(at / 60);
-        const next = Math.min(span[1], (hour + 1) * 60);
-        series.hours[hour] += next - at;
-        at = next;
-      }
-      here.add(placed.key);
-    }
-    for (const key of here) {
-      const without = measure(entries.flatMap((entry) => (entry.placed.key === key ? [] : [entry.now])), windows, settings.least);
-      (all.get(key) as Series).breaks += without.whole - now.whole;
-    }
+/** Adds a span to the 24 hours of the day. */
+export function addHours(hours: number[], [from, until]: Span) {
+  for (let at = from; at < until; ) {
+    const hour = Math.floor(at / 60);
+    const next = Math.min(until, (hour + 1) * 60);
+    hours[hour] += next - at;
+    at = next;
   }
-  return [...all.values()].map(({ seen, ...series }) => ({ ...series, times: seen.size, people: Math.max(1, Math.round(series.personMinutes / Math.max(1, series.minutes))) }));
 }
 
-export type Week = { monday: number; capacity: number; now: Sum; after: Sum };
-
-/** Adds the days up week by week. */
-export function weeksOf(days: readonly Day[], settings: Settings): Week[] {
-  const perDay = lengthOf(windowsOf(settings));
-  const weeks: Week[] = [];
+/** `heads` holds the people in a meeting where the visitor knows better than the file. */
+export function seriesOf(days: readonly Day[], settings: Settings, heads: ReadonlyMap<string, number> = new Map()): Series[] {
+  const windows = windowsOf(settings);
+  const all = new Map<string, Series>();
+  const isNew = { now: firstTime(), after: firstTime() };
+  const none = (): Amount => ({ times: 0, minutes: 0, personMinutes: 0, hours: Array(24).fill(0), breaks: 0 });
   for (const day of days) {
-    const monday = mondayOf(day.day);
-    let week = weeks.at(-1);
-    if (week?.monday !== monday) {
-      week = { monday, capacity: 0, now: nothing(), after: nothing() };
-      weeks.push(week);
+    if (!day.counts) continue;
+    const here = new Set<Series>();
+    for (const entry of day.entries) {
+      const { key, meeting } = entry.placed;
+      let series = all.get(key);
+      if (!series) {
+        series = { key, title: meeting.title, ours: meeting.ours === true, organiser: meeting.organiser, people: 1, now: none(), after: none(), sample: entry.placed };
+        all.set(key, series);
+      }
+      here.add(series);
+      for (const when of both) {
+        const span = entry[when];
+        if (!span) continue;
+        const amount = series[when];
+        if (isNew[when](entry.placed)) amount.times += 1;
+        amount.minutes += span[1] - span[0];
+        amount.personMinutes += (heads.get(key) ?? meeting.people ?? 1) * (span[1] - span[0]);
+        addHours(amount.hours, span);
+      }
     }
     if (!day.works) continue;
-    week.capacity += perDay;
-    add(week.now, day.now);
-    add(week.after, day.after);
+    for (const series of here) {
+      const comesBack = (when: When) => measure(spansOf(day, when, series.key), windows, settings.least).whole - day[when].whole;
+      const now = comesBack("now");
+      series.now.breaks += now;
+      series.after.breaks += day.now === day.after ? now : comesBack("after");
+    }
   }
-  return weeks;
+  for (const series of all.values()) series.people = heads.get(series.key) ?? Math.max(1, Math.round(series.now.personMinutes / Math.max(1, series.now.minutes)));
+  return [...all.values()];
 }
 
 /** The steps in which a typical week is drawn, in minutes. */
@@ -194,10 +215,8 @@ export const SLOT = 15;
 /** How often a quarter of an hour is taken, or part of a free piece: 0 never, 1 always. */
 export type Habit = { weekday: number; days: number; taken: number[]; free: number[] };
 
-const spansOf = (day: Day, side: "now" | "after"): Span[] => day.entries.flatMap((entry) => entry[side] ? [entry[side] as Span] : []);
-
 /** What an ordinary Monday, Tuesday and so on looks like. */
-export function habitsOf(days: readonly Day[], weekdays: readonly number[], side: "now" | "after" = "now"): Habit[] {
+export function habitsOf(days: readonly Day[], weekdays: readonly number[], when: When = "now"): Habit[] {
   return weekdays.map((weekday) => {
     const mine = days.filter((day) => day.works && weekdayOf(day.day) === weekday);
     const taken: number[] = Array(DAY / SLOT).fill(0);
@@ -206,8 +225,8 @@ export function habitsOf(days: readonly Day[], weekdays: readonly number[], side
       for (const [from, until] of spans) for (let slot = Math.round(from / SLOT); slot < Math.round(until / SLOT); slot += 1) slots[slot] += 1 / mine.length;
     };
     for (const day of mine) {
-      count(taken, join(spansOf(day, side)));
-      count(free, day[side].pieces);
+      count(taken, join(spansOf(day, when)));
+      count(free, day[when].pieces);
     }
     return { weekday, days: mine.length, taken, free };
   });

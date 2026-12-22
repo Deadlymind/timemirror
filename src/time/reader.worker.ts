@@ -2,7 +2,7 @@
 // stop anyone from scrolling.
 import { CalendarError, type Reading, readCalendar } from "./ical";
 import { messages } from "./messages";
-import { isZip, openZip } from "./zip";
+import { isZip, openZip, type Packed } from "./zip";
 
 export type Task = { files: { name: string; bytes: ArrayBuffer }[]; through: number };
 export type News =
@@ -12,6 +12,8 @@ export type News =
   | { kind: "done" };
 
 const say = (news: News) => self.postMessage(news);
+/** A file, or one of the calendars in an archive, that cannot be used. */
+const complain = (name: string, error: unknown) => say({ kind: "problem", name, message: error instanceof CalendarError ? error.message : messages.failed });
 
 function decode(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
@@ -23,31 +25,30 @@ function decode(bytes: Uint8Array): string {
   }
 }
 
+/** A calendar is one part, and an archive has one for each calendar in it. */
+function partsOf(name: string, bytes: Uint8Array<ArrayBuffer>): Packed[] {
+  if (!isZip(bytes)) return [{ name, bytes: async () => bytes }];
+  const parts = openZip(bytes).filter((part) => /\.(ics|ical)$/i.test(part.name));
+  if (!parts.length) throw new CalendarError(messages.archive);
+  return parts;
+}
+
 self.addEventListener("message", async ({ data }: MessageEvent<Task>) => {
   for (const file of data.files) {
+    let parts: Packed[] = [];
     try {
-      const bytes = new Uint8Array(file.bytes);
-      let parts = [{ name: file.name, bytes: async () => bytes }];
-      if (isZip(bytes)) {
-        parts = openZip(bytes).filter(({ name }) => /\.ics$/i.test(name));
-        if (!parts.length) throw new CalendarError(messages.other);
-      }
-      // In a ZIP with several calendars, an empty one is no reason to complain.
-      let good = 0;
-      let last: unknown;
-      for (const part of parts) {
-        try {
-          say({ kind: "progress", name: part.name, done: 0, all: 0 });
-          const reading = readCalendar(decode(await part.bytes()), data.through, (done, all) => say({ kind: "progress", name: part.name, done, all }));
-          say({ kind: "calendar", name: part.name, reading });
-          good += 1;
-        } catch (error) {
-          last = error;
-        }
-      }
-      if (!good) throw last;
+      parts = partsOf(file.name, new Uint8Array(file.bytes));
     } catch (error) {
-      say({ kind: "problem", name: file.name, message: error instanceof CalendarError ? error.message : messages.failed });
+      complain(file.name, error);
+    }
+    for (const { name, bytes } of parts) {
+      const tell = (done: number, all: number) => say({ kind: "progress", name, done, all });
+      try {
+        tell(0, 0);
+        say({ kind: "calendar", name, reading: readCalendar(decode(await bytes()), data.through, tell) });
+      } catch (error) {
+        complain(name, error);
+      }
     }
   }
   say({ kind: "done" });

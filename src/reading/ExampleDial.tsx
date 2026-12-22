@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 import { totalsOf } from "@/time/analyse";
 import { dayOf, rangeOf, weekdayOf, weekOf, yearOf } from "@/time/clock";
 import { sampleYear } from "@/time/sample";
+import { Figure } from "@/ui/Figure";
 import { useLocale } from "@/use-locale";
 import { weight, wordsIn } from "@/words";
 
@@ -33,16 +34,10 @@ export function ExampleDial() {
     >
       <p>
         <span className="says">{t("in meetings")}</span>
-        <span className="figure" style={{ fontWeight: weight(now.busy / Math.max(1, capacity)) }}>
-          {words.hours(now.busy).value}
-          <small>{words.hours(0).unit}</small>
-        </span>
+        <Figure words={words} minutes={now.busy} style={{ fontWeight: weight(now.busy / Math.max(1, capacity)) }} />
       </p>
       <p>
-        <span className="figure" style={{ fontWeight: weight(now.whole / Math.max(1, capacity)) }}>
-          {words.hours(now.whole).value}
-          <small>{words.hours(0).unit}</small>
-        </span>
+        <Figure words={words} minutes={now.whole} style={{ fontWeight: weight(now.whole / Math.max(1, capacity)) }} />
         <span className="says">{t("left in one piece")}</span>
       </p>
     </Dial>

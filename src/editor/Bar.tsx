@@ -1,9 +1,9 @@
 "use client";
 // The row of tools: what is open, what counts as work, and the way out.
-import { CalendarDays, Clock, Eye, EyeOff, FolderOpen, Redo2, Search, Undo2 } from "lucide-react";
+import { CalendarDays, Clock, EllipsisVertical, FolderOpen, Redo2, RotateCcw, Search, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
-import { Pop } from "@/ui/Pop";
+import { closePop, Pop } from "@/ui/Pop";
 import { called } from "@/words";
 import { SaveMenu } from "./SaveMenu";
 import type { Scene } from "./scene";
@@ -23,15 +23,19 @@ type BarProps = {
   report: Report;
   filter: string;
   onFilter: (filter: string) => void;
-  onHidden: (hidden: boolean) => void;
   onOpen: () => void;
+  /** Missing while there is nothing to undo, redo or put back. */
   undo?: () => void;
   redo?: () => void;
+  putBack?: () => void;
+  onHidden: (hidden: boolean) => void;
+  /** Shows the sample, or the calendar of the visitor again. */
+  onSample?: () => void;
   calendars: ReactNode;
   hours: ReactNode;
 };
 
-export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, redo, calendars, hours }: BarProps) {
+export function Bar({ scene, report, filter, onFilter, onOpen, undo, redo, putBack, onHidden, onSample, calendars, hours }: BarProps) {
   const { words, desk, findings, hidden } = scene;
   const names = desk.calendars
     .filter(({ on }) => on)
@@ -41,7 +45,7 @@ export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, r
     <section className="bar" aria-label="Workspace">
       <button type="button" className="btn open" onClick={onOpen}>
         <FolderOpen size={20} strokeWidth={2} aria-hidden="true" />
-        <span>Open calendar</span>
+        Open calendar
       </button>
       <Pop
         className="btn quiet calendars-button"
@@ -83,17 +87,51 @@ export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, r
         {hours}
       </Pop>
       <Find filter={filter} onFilter={onFilter} main />
-      <button type="button" className="round" aria-pressed={hidden} aria-label="Hide titles" title={hidden ? "Show the titles again" : "Hide titles"} onClick={() => onHidden(!hidden)}>
-        {hidden ? <EyeOff size={21} strokeWidth={2} aria-hidden="true" /> : <Eye size={21} strokeWidth={2} aria-hidden="true" />}
-      </button>
       <span className="bar-end">
         <button type="button" className="round" aria-label="Undo" title={undo ? "Undo" : "Nothing to undo"} onClick={undo} disabled={!undo}>
           <Undo2 size={21} strokeWidth={2} aria-hidden="true" />
         </button>
-        <button type="button" className="round" aria-label="Redo" title={redo ? "Redo" : "Nothing to redo"} onClick={redo} disabled={!redo}>
-          <Redo2 size={21} strokeWidth={2} aria-hidden="true" />
-        </button>
-        <SaveMenu report={report} empty={findings.empty} />
+        <Pop
+          className="round more-button"
+          title="More"
+          sheet="mores"
+          label={
+            <>
+              <EllipsisVertical size={21} strokeWidth={2} aria-hidden="true" />
+              <span className="sr">More</span>
+            </>
+          }
+        >
+          <button type="button" className="more-item" title={redo ? undefined : "Nothing to redo"} onClick={redo} disabled={!redo}>
+            <Redo2 size={21} strokeWidth={2} aria-hidden="true" />
+            Redo
+          </button>
+          <button type="button" className="more-item" title={putBack ? undefined : "Nothing has been changed"} onClick={putBack} disabled={!putBack}>
+            <RotateCcw size={21} strokeWidth={2} aria-hidden="true" />
+            Put everything back
+          </button>
+          <label className="check">
+            <input type="checkbox" checked={hidden} onChange={() => onHidden(!hidden)} />
+            <span>
+              Hide titles
+              <small>Every meeting is shown as a number.</small>
+            </span>
+          </label>
+          {onSample ? (
+            <button
+              type="button"
+              className="more-item"
+              onClick={() => {
+                closePop();
+                onSample();
+              }}
+            >
+              <CalendarDays size={21} strokeWidth={2} aria-hidden="true" />
+              {findings.sample ? "Back to your calendar" : "Open the sample"}
+            </button>
+          ) : null}
+        </Pop>
+        <SaveMenu report={report} empty={findings.empty} changed={findings.changed} />
       </span>
     </section>
   );

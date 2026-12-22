@@ -5,14 +5,23 @@ import type { Line } from "@/time/csv";
 import { closePop, Pop } from "@/ui/Pop";
 import type { Report } from "./use-report";
 
-export function SaveMenu({ report, empty }: { report: Report; empty: boolean }) {
+export function SaveMenu({ report, empty, changed }: { report: Report; empty: boolean; changed: boolean }) {
   const { busy, titles, setTitles, line, setLine } = report;
   const item = (run: () => void) => () => {
     closePop();
     run();
   };
+  const label = busy ? (
+    "Drawing the report"
+  ) : (
+    <>
+      <span className="wide-only">Save report</span>
+      <span className="narrow-only">Save</span>
+    </>
+  );
   return (
-    <Pop className="btn primary save" label={busy ? "Drawing the report" : "Save report"} title="Save report" disabled={empty || busy} why={empty ? "Switch a calendar on first" : undefined} sheet="saves">
+    <Pop className="btn primary save" label={label} title="Save report" disabled={empty || busy} why={empty ? "Switch a calendar on first" : undefined} sheet="saves">
+      {changed ? <p className="saves-note">All of these show the calendar after your changes.</p> : null}
       <button type="button" className="save-item" onClick={item(report.picture)}>
         <Image size={24} strokeWidth={1.9} aria-hidden="true" />
         <span>
@@ -46,7 +55,7 @@ export function SaveMenu({ report, empty }: { report: Report; empty: boolean }) 
         <FileSpreadsheet size={24} strokeWidth={1.9} aria-hidden="true" />
         <span>
           <b>Hours per group as CSV</b>
-          <small>For a time sheet or an invoice</small>
+          <small>Your own hours for a time sheet or an invoice, evenings and free days included</small>
         </span>
       </button>
       <label className="line">

@@ -74,7 +74,7 @@ describe("names on the blocks", () => {
 describe("the year", () => {
   const { placed, daysOff } = gather(sampleCalendars());
   const days = analyse(placed, rangeOf({ kind: "year", day: sampleDay }), standard, asItIs, daysOff);
-  const load = loadOf(days);
+  const load = loadOf(days, "now");
   it("keeps the hours of each day", () => {
     expect(load.days).toHaveLength(365);
     const monday = load.days.find(({ day }) => day === sampleDay);

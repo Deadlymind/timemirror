@@ -1,7 +1,7 @@
 // Reads the files of a ZIP archive. Google hands out calendars that way, one
 // file for each calendar. Unpacking is the browser's own.
 
-type Packed = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
+export type Packed = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
 
 class ZipError extends Error {}
 
@@ -56,9 +56,11 @@ export function openZip(bytes: Uint8Array<ArrayBuffer>): Packed[] {
     const start = view.getUint32(at + 42, true);
     const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameSize));
     at += 46 + nameSize + extraSize + noteSize;
-    if (name.endsWith("/")) continue;
+    const last = name.split("/").at(-1) ?? "";
+    // Folders have no name of their own here. A Mac adds a shadow of every file, "__MACOSX/._name".
+    if (!last || last.startsWith("._")) continue;
     files.push({
-      name: name.split("/").at(-1) ?? name,
+      name: last,
       bytes: async () => {
         if (flags & 1) throw new ZipError("locked");
         if (start + 30 > bytes.length || view.getUint32(start, true) !== LOCAL) throw new ZipError("damaged");

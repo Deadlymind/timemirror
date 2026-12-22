@@ -11,7 +11,12 @@ export const yearOf = (day: number): number => dateOf(day).getUTCFullYear();
 export const monthOf = (day: number): number => dateOf(day).getUTCMonth();
 /** 0 is Monday, 6 is Sunday. */
 export const weekdayOf = (day: number): number => (((day + 3) % 7) + 7) % 7;
-export const mondayOf = (day: number): number => day - weekdayOf(day);
+/** The first day of the week that `day` lies in. `start` is the weekday a week begins with, 0 for Monday. */
+export const weekStartOf = (day: number, start = 0): number => day - ((weekdayOf(day) - start + 7) % 7);
+/** The seven weekdays in the order of the week. */
+export const weekdaysFrom = (start: number): number[] => Array.from({ length: 7 }, (_, index) => (start + index) % 7);
+/** The minute of the day. */
+export const minuteOf = (time: number): number => time - Math.floor(time / DAY) * DAY;
 export const isoDate = (day: number): string => dateOf(day).toISOString().slice(0, 10);
 
 /** The day of a date written as "2026-03-16", or undefined. */
@@ -23,8 +28,8 @@ export function dayFrom(text: string): number | undefined {
 }
 
 /** The number of the week, as ISO 8601 counts: week 1 holds the first Thursday of the year. */
-export function weekOf(day: number): number {
-  const thursday = mondayOf(day) + 3;
+export function weekOf(day: number, start = 0): number {
+  const thursday = weekStartOf(day, start) + ((10 - start) % 7);
   return 1 + Math.floor((thursday - dayOf(yearOf(thursday), 0, 1)) / 7);
 }
 
@@ -39,9 +44,9 @@ export type Period = { kind: Kind; day: number };
 /** Days from `from` up to, but not including, `until`. */
 export type Range = readonly [from: number, until: number];
 
-export function rangeOf({ kind, day }: Period): Range {
+export function rangeOf({ kind, day }: Period, start = 0): Range {
   if (kind === "day") return [day, day + 1];
-  if (kind === "week") return [mondayOf(day), mondayOf(day) + 7];
+  if (kind === "week") return [weekStartOf(day, start), weekStartOf(day, start) + 7];
   const year = yearOf(day);
   if (kind === "year") return [dayOf(year, 0, 1), dayOf(year + 1, 0, 1)];
   return [dayOf(year, monthOf(day), 1), dayOf(year, monthOf(day) + 1, 1)];

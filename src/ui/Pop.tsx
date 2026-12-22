@@ -14,10 +14,12 @@ type PopProps = {
   disabled?: boolean;
   /** What has to be done before the button works. */
   why?: string;
+  /** Tells when the sheet opens and closes. */
+  onOpen?: (open: boolean) => void;
   children: ReactNode;
 };
 
-export function Pop({ label, title, className = "btn", sheet = "", disabled, why, children }: PopProps) {
+export function Pop({ label, title, className = "btn", sheet = "", disabled, why, onOpen, children }: PopProps) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -36,7 +38,19 @@ export function Pop({ label, title, className = "btn", sheet = "", disabled, why
       <button ref={button} type="button" className={className} popoverTarget={id} aria-haspopup="dialog" disabled={disabled} title={disabled ? why : undefined}>
         {label}
       </button>
-      <div ref={box} id={id} popover="auto" role="dialog" aria-label={title} className={`pop ${sheet}`} onToggle={(event) => event.newState === "open" && place()}>
+      <div
+        ref={box}
+        id={id}
+        popover="auto"
+        role="dialog"
+        aria-label={title}
+        className={`pop ${sheet}`}
+        onToggle={(event) => {
+          const open = event.newState === "open";
+          if (open) place();
+          onOpen?.(open);
+        }}
+      >
         {children}
       </div>
     </>

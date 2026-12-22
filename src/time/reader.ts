@@ -8,13 +8,13 @@ type Problem = { name: string; message: string };
 type Found = { calendars: Calendar[]; problems: Problem[] };
 
 /** What a file field accepts. */
-export const calendarFiles = ".ics,.ical,.ifb,.zip,text/calendar";
+export const calendarFiles = ".ics,.ical,.zip,text/calendar";
 /** In megabytes. */
 export const largest = 40;
 /** A worker that says nothing for this long is caught in a rule without an end. */
 const patience = 60_000;
 
-const titleOf = (name: string) => name.replace(/\.(ics|zip)$/i, "").trim() || name;
+const titleOf = (name: string) => name.replace(/\.(ics|ical)$/i, "").trim() || name;
 
 /** Reads iCalendar files, or ZIP archives of them. Repeats are followed to the end of next year. */
 export async function readFiles(files: readonly File[], tell: (progress: Progress) => void, signal: AbortSignal): Promise<Found> {

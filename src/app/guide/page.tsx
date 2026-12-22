@@ -7,11 +7,11 @@ export const metadata = pageMetadata("/guide/", "How it works", "How to read the
 
 const steps = [
   "Open your calendar file. You can open several calendars; a meeting that stands in two of them counts once.",
-  "Set your working hours, your break and your working days.",
+  "Set your working hours, your break, your working days and the first day of your week.",
   "Look for the heavy weeks in the year and click one.",
   "Sort the meetings by what they break up. That is often not the longest one.",
   "Try what happens when a meeting is half as long, takes place every other time, or goes.",
-  "Save the report as a picture, print it, or take the hours of each group into a spreadsheet.",
+  "Save the report as a picture, print it, or take the hours of each group into a spreadsheet. All of them show the calendar after your changes.",
 ];
 const keys = [
   ["Turn the dial by a week", "Left and right arrow"],
@@ -51,7 +51,7 @@ export default function Page() {
             </div>
             <div>
               <dt>Every ring inside is a day</dt>
-              <dd>Monday is on the outside. A solid block is a meeting, in the colour of its hour.</dd>
+              <dd>The first day of the week is on the outside. A solid block is a meeting, in the colour of its hour.</dd>
             </div>
             <div>
               <dt>Below the line is the mirror</dt>
@@ -104,11 +104,15 @@ export default function Page() {
           </div>
           <div>
             <dt>Left out</dt>
-            <dd>Cancelled meetings, invitations you declined, entries marked as free, and entries without a length or longer than 31 days. The calendar list says how many there were.</dd>
+            <dd>Cancelled meetings, invitations you declined, entries marked as free, and entries without a length or longer than 31 days. The calendar list says how many there were. It also names a series that repeats every few minutes, which is a reminder and not a meeting.</dd>
           </div>
           <div>
             <dt>Time zones</dt>
-            <dd>Every meeting appears in the time of your device, also when the file uses another time zone. Repeated meetings are followed to the end of next year.</dd>
+            <dd>Every meeting appears in the time of your device, also when the file uses another time zone. If nobody knows a zone, its name stands in the calendar list, and its meetings stay at the time written in the file.</dd>
+          </div>
+          <div>
+            <dt>Repeated meetings</dt>
+            <dd>They are followed to the end of next year. Dates that were moved or cancelled one by one are taken into account.</dd>
           </div>
         </dl>
       </section>

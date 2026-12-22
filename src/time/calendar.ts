@@ -1,6 +1,6 @@
 // The shape of a calendar once it has been read, and the questions a visitor asks it.
 import { DAY } from "./clock";
-import type { Span } from "./pieces";
+import { type Span, without } from "./pieces";
 
 export type Meeting = {
   title: string;
@@ -30,6 +30,10 @@ export type Calendar = {
   skipped: number;
   /** Repeating meetings were followed up to the end of this year. */
   through?: number;
+  /** Titles of series that were left out because they repeat every few minutes. */
+  endless?: string[];
+  /** Time zones nobody knows. Their meetings stand at the time that is written in the file. */
+  strange?: string[];
 };
 
 export type Settings = {
@@ -40,21 +44,17 @@ export type Settings = {
   pause: Span | null;
   /** Working days, 0 for Monday. */
   weekdays: readonly number[];
+  /** The weekday a week begins with. */
+  weekStart: number;
   /** The shortest free stretch that counts as one piece, in minutes. */
   least: number;
   /** Take days off out of the working time. */
   leaveOut: boolean;
 };
-export const standard: Settings = { from: 540, until: 1020, pause: null, weekdays: [0, 1, 2, 3, 4], least: 60, leaveOut: true };
+export const standard: Settings = { from: 540, until: 1020, pause: null, weekdays: [0, 1, 2, 3, 4], weekStart: 0, least: 60, leaveOut: true };
 
-/** The working hours of a day, split by the break. */
-export function windowsOf({ from, until, pause }: Settings): Span[] {
-  if (!pause || pause[0] <= from || pause[1] >= until) return [[from, until]];
-  return [
-    [from, pause[0]],
-    [pause[1], until],
-  ];
-}
+/** The working hours of a day without the break, wherever in them it lies. */
+export const windowsOf = ({ from, until, pause }: Pick<Settings, "from" | "until" | "pause">): Span[] => without([[from, until]], pause ? [pause] : []);
 
 /** What would happen to a meeting: half as long, only every other time, or gone. */
 export type Change = "half" | "alternate" | "out";
@@ -64,7 +64,6 @@ export type WhatIf = {
   changes: ReadonlyMap<string, Change>;
 };
 export const asItIs: WhatIf = { cut: 0, changes: new Map() };
-export const isChanged = ({ cut, changes }: WhatIf): boolean => cut > 0 || changes.size > 0;
 
 /** Meetings with the same title are one series, whatever file or invitation they come from. */
 export const keyOf = (title: string): string => title.trim().replace(/\s+/g, " ").toLowerCase();
@@ -109,10 +108,11 @@ export function endAfter({ meeting, key, turn }: Placed, { cut, changes }: WhatI
   return end - Math.min(cut, Math.max(0, length - 5));
 }
 
-/** Years with a meeting in them, latest first. A meeting that ends at midnight does not reach into the next day. */
+/** Years with a meeting or a day off in them, latest first. A meeting that ends at midnight does not reach into the next day. */
 export function yearsOf(calendars: readonly Calendar[]): number[] {
   const years = new Set<number>();
-  for (const { meetings } of calendars) {
+  for (const { meetings, daysOff } of calendars) {
+    for (const day of daysOff) years.add(new Date(day * DAY * 60_000).getUTCFullYear());
     for (const { start, end } of meetings) {
       years.add(new Date(start * 60_000).getUTCFullYear());
       years.add(new Date((end - 1) * 60_000).getUTCFullYear());

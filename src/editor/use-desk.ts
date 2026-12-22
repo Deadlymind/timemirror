@@ -4,60 +4,105 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { loadOf } from "@/dial/figure";
 import { useDraft, useHistory } from "@/kit";
-import { analyse, habitsOf, seriesOf, totalsOf, weeksOf } from "@/time/analyse";
-import { gather, isChanged, type Placed, yearsOf } from "@/time/calendar";
-import { mondayOf, type Period, rangeOf, weekdayOf } from "@/time/clock";
-import { sharesOf, sorter } from "@/time/groups";
+import { analyse, habitsOf, totalsOf } from "@/time/analyse";
+import { type Calendar, gather, type Placed, yearsOf } from "@/time/calendar";
+import { type Period, type Range, rangeOf, weekdayOf, weekdaysFrom, weekStartOf } from "@/time/clock";
+import { sorter } from "@/time/groups";
+import { planOf } from "@/time/plan";
 import { useLocale } from "@/use-locale";
 import { called, shown } from "@/words";
-import { type Desk, isDesk, isSample, sampleDesk, samplePeriod } from "./desk";
+import { type Desk, isDesk, isSample, openingPeriod, sampleDesk, samplePeriod, withCalendars, withOut } from "./desk";
 
 type Stored = { desk: Desk; period: Period };
 const start = sampleDesk();
 
 export function useDesk() {
   const history = useHistory<Desk>(start);
-  const { value: desk, reset } = history;
-  const [period, setPeriod] = useState<Period>(samplePeriod);
+  const { value: desk, set, reset } = history;
+  const sample = isSample(desk);
+  /** The desk of the visitor, while the sample lies on top of it. */
+  const [aside, setAside] = useState<Desk | null>(null);
+  // The sample and the calendar of the visitor lie in different years, so each of them keeps its own place.
+  const [places, setPlaces] = useState({ sample: samplePeriod, own: samplePeriod });
+  const period = sample ? places.sample : places.own;
+  const setPeriod = useCallback((next: Period) => setPlaces((now) => ({ ...now, [sample ? "sample" : "own"]: next })), [sample]);
+
   // Undone down to the start is a change too: the draft must not bring back what was undone.
   const changed = desk !== start || history.canRedo;
-  const stored = useMemo<Stored | null>(() => (changed ? { desk, period } : null), [desk, period, changed]);
-  const draft = useDraft<Stored>("editor", stored, ({ desk: saved, period: when }) => {
-    if (!isDesk(saved)) return;
-    reset(saved);
-    setPeriod(when);
-  }, 2);
+  // The work of the visitor is what is worth keeping, also while the sample is open.
+  const stored = useMemo<Stored | null>(() => {
+    if (sample && aside) return { desk: aside, period: places.own };
+    return changed ? { desk, period } : null;
+  }, [desk, period, changed, sample, aside, places.own]);
+  const draft = useDraft<Stored>(
+    "editor",
+    stored,
+    ({ desk: saved, period: when }) => {
+      if (!isDesk(saved)) return;
+      reset(saved);
+      setAside(null);
+      setPlaces(isSample(saved) ? { sample: when, own: when } : { sample: samplePeriod, own: when });
+    },
+    3,
+  );
   const { forget } = draft;
-  /** Back to the sample, as on the first visit. */
-  const startOver = useCallback(() => {
-    reset(start);
-    setPeriod(samplePeriod);
+
+  /** Lays the sample on top, with some meetings taken out if need be. Hands back the way to the calendar that lay there before. */
+  const openSample = useCallback(
+    (out: readonly string[] = [], day = samplePeriod.day): (() => void) => {
+      if (!isSample(desk)) setAside(desk);
+      set(() => withOut(sampleDesk(), out));
+      setPlaces((now) => ({ ...now, sample: { kind: "week", day } }));
+      return () => set(() => desk);
+    },
+    [desk, set],
+  );
+  /** Puts calendars on the desk of the visitor, also while the sample lies on top of it, and goes to where something happens in them. */
+  const addCalendars = useCallback(
+    (calendars: readonly Calendar[], instead: readonly Calendar[]) => {
+      const mine = (sample && aside) || desk;
+      set(() => withCalendars(mine, calendars, instead));
+      setPlaces((now) => ({ ...now, own: openingPeriod(calendars, period.kind === "day" ? "day" : "week", undefined, mine.settings.weekStart) }));
+    },
+    [desk, sample, aside, period.kind, set],
+  );
+  /** Takes everything of the visitor off the desk, and out of the storage of this browser. */
+  const clear = useCallback(() => {
+    set(() => start);
+    setAside(null);
     void forget();
-  }, [reset, forget]);
-  return { ...history, desk, period, setPeriod, draft, startOver, untouched: !changed };
+  }, [set, forget]);
+
+  return { ...history, desk, period, setPeriod, draft, aside: sample ? aside : null, openSample, addCalendars, clear };
 }
 
 /** Everything the panes show. Runs a moment behind while a slider is dragged, so the slider never waits. */
 export function useFindings(now: Desk, period: Period, filter: string) {
   const lang = useLocale();
   const desk = useDeferredValue(now);
-  const { calendars, settings, whatIf, groups } = desk;
+  const { calendars, settings, whatIf, groups, heads, rate } = desk;
+  const { weekStart } = settings;
   const gathered = useMemo(() => gather(calendars), [calendars]);
   const years = useMemo(() => yearsOf(calendars), [calendars]);
-  const range = rangeOf(period);
-  const [from, until] = range;
+  const [from, until] = rangeOf(period, weekStart);
+  const range = useMemo<Range>(() => [from, until], [from, until]);
   const [first, last] = rangeOf({ kind: "year", day: period.day });
+  /** The changes that touch a meeting in these calendars, with its name. It may not take place in this period. */
+  const changes = useMemo(() => {
+    const names = new Map(whatIf.changes.size ? gathered.placed.map(({ key, meeting }) => [key, meeting] as const) : []);
+    return [...whatIf.changes].flatMap(([key, change]) => {
+      const meeting = names.get(key);
+      return meeting ? [{ key, change, title: meeting.title, ours: meeting.ours }] : [];
+    });
+  }, [gathered, whatIf]);
 
   /** The year with the days that fill its first and its last week. */
   const around = useMemo(() => {
-    const start = mondayOf(first);
-    return { start, days: analyse(gathered.placed, [start, mondayOf(last - 1) + 7], settings, whatIf, gathered.daysOff) };
-  }, [gathered, first, last, settings, whatIf]);
+    const start = weekStartOf(first, weekStart);
+    return { start, days: analyse(gathered.placed, [start, weekStartOf(last - 1, weekStart) + 7], settings, whatIf, gathered.daysOff) };
+  }, [gathered, first, last, settings, weekStart, whatIf]);
   const year = useMemo(() => around.days.slice(first - around.start, last - around.start), [around, first, last]);
-  const days = useMemo(() => {
-    if (from >= around.start && until <= around.start + around.days.length) return around.days.slice(from - around.start, until - around.start);
-    return analyse(gathered.placed, [from, until], settings, whatIf, gathered.daysOff);
-  }, [around, gathered, from, until, settings, whatIf]);
+  const days = useMemo(() => around.days.slice(from - around.start, until - around.start), [around, from, until]);
 
   const wanted = useDeferredValue(filter).trim().toLowerCase();
   // biome-ignore lint/correctness/useExhaustiveDependencies: the names of the sample follow the language
@@ -68,31 +113,29 @@ export function useFindings(now: Desk, period: Period, filter: string) {
     return (key: string) => known.get(key) === true;
   }, [wanted, gathered, lang]);
 
-  const load = useMemo(() => {
-    const whole = loadOf(year, "after");
-    if (!matches) return whole;
-    const only = loadOf(year.map((day) => ({ ...day, entries: day.entries.filter(({ placed }) => matches(placed.key)) })), "after");
-    return only;
-  }, [year, matches]);
-
-  const totals = useMemo(() => totalsOf(days, settings), [days, settings]);
-  const ofYear = useMemo(() => totalsOf(year, settings), [year, settings]);
-  const series = useMemo(() => seriesOf(days, settings), [days, settings]);
-  const weeks = useMemo(() => weeksOf(year, settings), [year, settings]);
-  const typical = useMemo(() => (until - from > 7 ? habitsOf(days, settings.weekdays, "after") : undefined), [days, settings, from, until]);
+  /** The whole year, as the report draws it. */
+  const load = useMemo(() => loadOf(year, "after"), [year]);
+  /** The same with nothing but the meetings that match the filter. */
+  const filtered = useMemo(() => (matches ? loadOf(year.map((day) => ({ ...day, entries: day.entries.filter(({ placed }) => matches(placed.key)) })), "after") : load), [year, matches, load]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: rules find the names of the sample in the language on screen
   const groupOf = useMemo<(placed: Placed) => number>(() => sorter(groups, calendars.map(called), shown), [groups, calendars, lang]);
-  const shares = useMemo(() => sharesOf(days, groupOf, groups.length), [days, groupOf, groups]);
+  const plan = useMemo(() => planOf(days, { settings, heads, rate, groupOf, groups: groups.length }), [days, settings, heads, rate, groupOf, groups]);
+  const ofYear = useMemo(() => totalsOf(year, settings), [year, settings]);
 
+  /** Working days in the order of the week. */
+  const typical = useMemo(() => {
+    if (until - from <= 7) return undefined;
+    const weekdays = weekdaysFrom(settings.weekStart).filter((weekday) => settings.weekdays.includes(weekday));
+    return habitsOf(days, weekdays, "after");
+  }, [days, settings, from, until]);
   /** The rings of the dial: working days, and other days that have something in them. */
   const rings = useMemo(() => {
     if (typical) return [];
-    const monday = mondayOf(from);
-    const week = until - from === 7 ? days : (around.days.slice(monday - around.start, monday - around.start + 7) ?? days);
-    return week.filter(({ day }) => settings.weekdays.includes(weekdayOf(day)) || (until - from === 1 && day === from));
-  }, [typical, from, until, days, around, settings]);
+    const start = weekStartOf(from, settings.weekStart) - around.start;
+    return around.days.slice(start, start + 7).filter(({ day, entries }) => settings.weekdays.includes(weekdayOf(day)) || entries.length > 0 || (until - from === 1 && day === from));
+  }, [typical, from, until, around, settings]);
 
-  return { desk, range, years, year, days, load, totals, ofYear, series, weeks, typical, rings, shares, groupOf, matches, changed: isChanged(whatIf), sample: isSample(desk), empty: gathered.placed.length === 0 };
+  return { desk, range, years, days, load, filtered, plan, ofYear, typical, rings, groupOf, matches, changes, changed: whatIf.cut > 0 || changes.length > 0, sample: isSample(desk), empty: !calendars.some(({ on }) => on) };
 }
 export type Findings = ReturnType<typeof useFindings>;

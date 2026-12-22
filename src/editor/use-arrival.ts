@@ -5,21 +5,20 @@ import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { readKey, removeKey, toast } from "@/kit";
 import type { Period } from "@/time/clock";
-import { type Desk, isSample, readAddress, sampleDesk, samplePeriod, withOut } from "./desk";
+import { type Desk, isSample, readAddress, samplePeriod, withOut } from "./desk";
+import type { Edit } from "./scene";
 
 type Arrival = {
   /** The stored draft is back on the desk, or there was none. */
   ready: boolean;
   desk: Desk;
-  /** Changes the desk, with a step to undo. */
-  set: (change: (desk: Desk) => Desk) => void;
-  /** Puts another desk in its place. */
-  reset: (desk: Desk) => void;
+  set: Edit;
   setPeriod: (period: Period) => void;
+  onSample: (out: readonly string[], day?: number) => void;
   onFiles: (files: readonly File[]) => Promise<void>;
 };
 
-export function useArrival({ ready, desk, set, reset, setPeriod, onFiles }: Arrival) {
+export function useArrival({ ready, desk, set, setPeriod, onSample, onFiles }: Arrival) {
   const done = useRef(false);
   useEffect(() => {
     if (!ready || done.current) return;
@@ -28,22 +27,12 @@ export function useArrival({ ready, desk, set, reset, setPeriod, onFiles }: Arri
     if (address) {
       history.replaceState(history.state, "", location.pathname + location.search);
       const { day = samplePeriod.day, out } = address;
-      const go = () => setPeriod({ kind: "week", day });
       if (isSample(desk)) {
         set((now) => withOut(now, out));
-        go();
+        setPeriod({ kind: "week", day });
       } else {
         // The calendar of the visitor is worth more than the example.
-        toast(t("Your own calendar is still here."), {
-          description: t("The link was for the sample calendar."),
-          action: {
-            label: t("Open the sample"),
-            onClick: () => {
-              reset(withOut(sampleDesk(), out));
-              go();
-            },
-          },
-        });
+        toast(t("Your own calendar is still here."), { description: t("The link was for the sample calendar."), action: { label: t("Open the sample"), onClick: () => onSample(out, day) } });
       }
     }
     readKey<File[]>("incoming")
@@ -53,5 +42,5 @@ export function useArrival({ ready, desk, set, reset, setPeriod, onFiles }: Arri
         await onFiles(files);
       })
       .catch(() => undefined);
-  }, [ready, desk, set, reset, setPeriod, onFiles]);
+  }, [ready, desk, set, setPeriod, onSample, onFiles]);
 }

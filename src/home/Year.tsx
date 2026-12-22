@@ -19,7 +19,7 @@ export function Year({ out }: { out: ReadonlySet<string> }) {
   const { load, totals } = useSample(out, useDeferredValue(least));
   const textOf = (one: number) => {
     const { busy, whole, works } = load.days[one - sampleRange[0]];
-    return `${words.day(one)}: ${works ? t("{busy} in meetings, {whole} left in one piece", { busy: words.hoursText(busy), whole: words.hoursText(whole) }) : t("not a working day")}`;
+    return `${words.day(one)}: ${works ? t("{busy} in meetings, {whole} left in one piece", { busy: words.duration(busy), whole: words.duration(whole) }) : t("not a working day")}`;
   };
   return (
     <section className="year">
@@ -37,7 +37,7 @@ export function Year({ out }: { out: ReadonlySet<string> }) {
           <NumberSlider label="One piece has at least" unit="minutes" value={least} min={30} max={240} step={15} onChange={setLeast} />
         </div>
         <p className="year-sum" role="status" translate="no">
-          <strong style={{ fontWeight: Math.round(250 + 650 * (totals.after.whole / totals.capacity)) }}>{words.hoursText(totals.after.whole)}</strong>
+          <strong style={{ fontWeight: Math.round(250 + 650 * (totals.after.whole / totals.capacity)) }}>{words.duration(totals.after.whole)}</strong>
           <span>{t("of {hours} working hours are left in such pieces.", { hours: words.number(totals.capacity / 60) })}</span>
         </p>
       </div>

@@ -72,7 +72,7 @@ export function useReport({ findings, name }: Pick<Scene, "findings" | "name">) 
     groups: () => {
       const { groups, rate, currency } = findings.desk;
       const nameOf = (group: number) => (group < 0 ? t("In no group") : called(groups[group]) || t("Without a name"));
-      save(table(groupsTable(findings.shares, nameOf, line, name, t, { rate, currency })), fileName(`${t("Hours per group")} ${from}`, "csv"));
+      save(table(groupsTable(findings.plan.shares, nameOf, line, name, t, { rate, currency })), fileName(`${t("Hours per group")} ${from}`, "csv"));
     },
   };
 }

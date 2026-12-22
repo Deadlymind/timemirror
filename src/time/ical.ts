@@ -3,27 +3,30 @@
 // broken is left out instead of taking the whole calendar with it.
 import ICAL from "ical.js";
 import type { Calendar, Meeting } from "./calendar";
-import { DAY } from "./clock";
+import { DAY, dayOf, isoDate, minuteOf } from "./clock";
 import { messages } from "./messages";
+import { datesOf, type Recur, TooOften } from "./repeat";
+import { device, greenwich, momentAt, type Turn, type Zone, wallAt, zoneNamed, zoneOf } from "./zones";
 
 /** Words for the visitor. Any other error could quote lines of a private calendar. */
 export class CalendarError extends Error {}
 
-/** Enough for thirty daily series over twenty years. */
+/** Meetings in one file: enough for thirty daily series over twenty years. */
 const LIMIT = 250_000;
+/** Dates of one series. A daily one since 1970 has fewer, a reminder every quarter of an hour reaches them within a year. */
+const MOST = 25_000;
 /** Longer than a month is a note, not a meeting. */
 const LONGEST = 31 * DAY;
-
-type Component = InstanceType<typeof ICAL.Component>;
-type Time = InstanceType<typeof ICAL.Time>;
 
 // ---- Lines ----------------------------------------------------------------
 
 const ofEvents = new Set("UID SUMMARY DTSTART DTEND DURATION RRULE RDATE EXDATE RECURRENCE-ID STATUS TRANSP ORGANIZER ATTENDEE COLOR CATEGORIES X-MICROSOFT-CDO-BUSYSTATUS".split(" "));
-const ofZones = new Set("BEGIN END TZID DTSTART TZOFFSETFROM TZOFFSETTO TZNAME RRULE RDATE".split(" "));
+const ofZones = new Set("BEGIN END TZID DTSTART TZOFFSETFROM TZOFFSETTO RRULE RDATE".split(" "));
+
+type Sifted = { name: string; zones: string[]; events: string[]; /** The file ends in the middle of an entry. */ cut: boolean };
 
 /** Takes the few lines that matter. Descriptions, links and alarms are never even parsed. */
-export function sift(raw: string): { name: string; zones: string[]; events: string[] } | undefined {
+export function sift(raw: string): Sifted | undefined {
   const lines: string[] = [];
   for (const line of raw.replace(/^\uFEFF/, "").split(/\r\n|\n|\r/)) {
     if ((line[0] === " " || line[0] === "\t") && lines.length) lines[lines.length - 1] += line.slice(1);
@@ -59,218 +62,315 @@ export function sift(raw: string): { name: string; zones: string[]; events: stri
     else if (key === "END") inner -= 1;
     else if (!inner && ofEvents.has(key)) block.push(line);
   }
-  return { name, zones, events };
+  return { name, zones, events, cut: block !== undefined };
 }
 
-// ---- Time -----------------------------------------------------------------
+// ---- Values ---------------------------------------------------------------
 
-const wall = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes()) / 60_000;
+/** What the parser makes of a line, and of everything between BEGIN and END. */
+type Property = [name: string, parameters: Record<string, string | string[] | undefined>, type: string, ...values: unknown[]];
+type Block = [name: string, properties: Property[], parts: Block[]];
 
-/**
- * Turns a time from the file into minutes on the clock of this device. A file
- * may name a time zone without describing it; the browser knows most of them.
- * The offset is looked up for each day, since a series can cross a change of clocks.
- */
-function clock() {
-  const formats = new Map<string, Intl.DateTimeFormat | null>();
-  return (time: Time, zone: string | undefined): number => {
-    if (!zone || time.zone !== ICAL.Timezone.localTimezone) return wall(time.toJSDate());
-    let format = formats.get(zone);
-    if (format === undefined) {
-      try {
-        format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset", hour: "numeric" });
-      } catch {
-        format = null;
-      }
-      formats.set(zone, format);
+const parse = (text: string): Block => ICAL.parse(text) as unknown as Block;
+const all = (block: Block, name: string): Property[] => block[1].filter(([key]) => key === name);
+const one = (block: Block, name: string): Property | undefined => block[1].find(([key]) => key === name);
+const textOf = (block: Block, name: string): string => String(one(block, name)?.[3] ?? "").trim();
+const about = ([, parameters]: Property, name: string): string => String(parameters[name] ?? "").trim();
+const rulesOf = (block: Block): Recur[] => all(block, "rrule").flatMap(([, , , value]) => ((value as Recur).freq ? [value as Recur] : []));
+
+/** A time the way it stands in the file: a day, or minutes on some clock. */
+type Written = { wall: number; whole: boolean; utc: boolean };
+
+function written(value: unknown): Written {
+  // Dates without a time come as "2026-03-16", or with an empty time when the file forgot to say so.
+  const parts = /^(\d{4})-(\d\d)-(\d\d)(?:T(?:::|(\d\d):(\d\d):\d*(Z?)))?$/.exec(String(value));
+  if (!parts) throw new Error("no time");
+  const day = dayOf(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+  if (isoDate(day) !== parts[0].slice(0, 10)) throw new Error("no such day");
+  return { wall: day * DAY + Number(parts[4] ?? 0) * 60 + Number(parts[5] ?? 0), whole: parts[4] === undefined, utc: parts[6] === "Z" };
+}
+
+/** A length such as "P1DT2H", in days and minutes. */
+function lengthIn(value: string): { days: number; minutes: number } | undefined {
+  const parts = /^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$/i.exec(value);
+  if (!parts) return undefined;
+  const [weeks, days, hours, minutes] = parts.slice(1).map((part) => Number(part ?? 0));
+  return { days: weeks * 7 + days, minutes: hours * 60 + minutes };
+}
+
+/** The zones that the file describes, and those it only names. */
+function clocks(texts: readonly string[], here: Zone, end: number) {
+  const described = new Map<string, Zone>();
+  for (const text of texts) {
+    try {
+      const block = parse(text);
+      const turns = block[2].map((part): Turn => {
+        const [from, to] = ["tzoffsetfrom", "tzoffsetto"].map((name) => {
+          const parts = /^([+-])(\d\d):(\d\d)/.exec(textOf(part, name));
+          if (!parts) throw new Error("no offset");
+          return (parts[1] === "-" ? -1 : 1) * (Number(parts[2]) * 60 + Number(parts[3]));
+        });
+        const rules = rulesOf(part);
+        const until = rules[0]?.until === undefined ? undefined : written(rules[0].until);
+        return { at: written(one(part, "dtstart")?.[3]).wall, from, to, rules, more: all(part, "rdate").flatMap(([, , , ...values]) => values.map((value) => written(value).wall)), until: until && (until.utc ? until.wall : until.wall - from) };
+      });
+      const zone = zoneOf(turns, end);
+      if (zone) described.set(textOf(block, "tzid"), zone);
+    } catch {
+      // The name of the zone may still say enough.
     }
-    if (!format) return wall(time.toJSDate());
-    const known = format;
-    const offset = (ms: number) => {
-      const name = known.formatToParts(ms).find((part) => part.type === "timeZoneName")?.value;
-      const parts = name?.match(/^GMT([+-])(\d\d):(\d\d)$/);
-      return parts ? (parts[1] === "-" ? -1 : 1) * (Number(parts[2]) * 60 + Number(parts[3])) * 60_000 : 0;
-    };
-    const there = Date.UTC(time.year, time.month - 1, time.day, time.hour, time.minute);
-    // An hour that exists twice, or not at all, takes the offset from before the change.
-    const before = offset(there - DAY * 60_000);
-    const guess = there - before;
-    const actual = offset(guess);
-    return wall(new Date(actual === before || offset(there - actual) !== actual ? guess : there - actual));
+  }
+  const known = new Map<string, Zone>();
+  const strange = new Set<string>();
+  const named = (name: string): Zone => {
+    let zone = known.get(name);
+    if (!zone) {
+      // Descriptions of well-known zones are often cut down to a single year. Other names mean what the file says.
+      zone = (name.includes("/") ? zoneNamed(name) : undefined) ?? described.get(name) ?? zoneNamed(name);
+      if (!zone) strange.add(name);
+      zone ??= here;
+      known.set(name, zone);
+    }
+    return zone;
   };
+  return { named, strange };
 }
 
 // ---- Entries --------------------------------------------------------------
 
-const textOf = (component: Component, name: string): string => {
-  const value = component.getFirstPropertyValue(name);
-  return value === null || value === undefined ? "" : String(value).trim();
-};
-const zoneOf = (component: Component, name: string): string | undefined => {
-  const zone = component.getFirstProperty(name)?.getParameter("tzid");
-  return typeof zone === "string" ? zone : undefined;
-};
-const address = (value: string) => value.replace(/^mailto:/i, "").trim().toLowerCase();
+const address = (value: unknown): string => String(value).replace(/^mailto:/i, "").trim().toLowerCase();
 
 /** Cancelled, marked as free, or turned down by the owner of the calendar. */
-function isIdle(component: Component, owner: string): boolean {
-  if (textOf(component, "status").toUpperCase() === "CANCELLED" || textOf(component, "transp").toUpperCase() === "TRANSPARENT") return true;
-  if (!owner) return false;
-  return component.getAllProperties("attendee").some((one) => String(one.getParameter("partstat")).toUpperCase() === "DECLINED" && address(String(one.getFirstValue())) === owner);
+function isIdle(block: Block, owner: string): boolean {
+  if (/^cancelled$/i.test(textOf(block, "status")) || /^transparent$/i.test(textOf(block, "transp")) || /^free$/i.test(textOf(block, "x-microsoft-cdo-busystatus"))) return true;
+  return owner !== "" && all(block, "attendee").some((guest) => /^declined$/i.test(about(guest, "partstat")) && address(guest[3]) === owner);
 }
 
-function peopleOf(component: Component): { people?: number; organiser?: string } {
-  const invited = new Set(
-    component
-      .getAllProperties("attendee")
-      .filter((one) => !/^(room|resource)$/i.test(String(one.getParameter("cutype"))))
-      .map((one) => address(String(one.getFirstValue()))),
-  );
-  const host = component.getFirstProperty("organizer");
-  if (!host) return { people: invited.size || undefined };
-  const mail = address(String(host.getFirstValue()));
-  if (invited.size) invited.add(mail);
-  const called = host.getParameter("cn");
-  return { people: invited.size || undefined, organiser: (typeof called === "string" && called.trim()) || mail || undefined };
+/** Everyone who is there: rooms are not, and neither is who said no. */
+function peopleOf(block: Block): { people?: number; organiser?: string } {
+  const there = new Set<string>();
+  const away = new Set<string>();
+  for (const guest of all(block, "attendee")) {
+    if (/^(room|resource)$/i.test(about(guest, "cutype"))) continue;
+    (/^(declined|delegated)$/i.test(about(guest, "partstat")) ? away : there).add(address(guest[3]));
+  }
+  const host = one(block, "organizer");
+  const mail = host ? address(host[3]) : "";
+  if (mail && there.size + away.size && !away.has(mail)) there.add(mail);
+  return { people: there.size || undefined, organiser: host && (about(host, "cn") || mail || undefined) };
 }
 
-function detailsOf(component: Component): Omit<Meeting, "start" | "end"> {
-  const title = textOf(component, "summary");
-  const colour = textOf(component, "color") || textOf(component, "categories") || undefined;
-  return title ? { title, colour, ...peopleOf(component) } : { title: "Untitled event", ours: true, colour, ...peopleOf(component) };
+function detailsOf(block: Block): Omit<Meeting, "start" | "end"> {
+  const title = textOf(block, "summary");
+  const colour = textOf(block, "color") || textOf(block, "categories") || undefined;
+  return title ? { title, colour, ...peopleOf(block) } : { title: "Untitled event", ours: true, colour, ...peopleOf(block) };
 }
 
 /** Many calendars leave the mark out for ordinary all-day notes, so it has to be there. */
-const isBusy = (component: Component): boolean => textOf(component, "transp").toUpperCase() === "OPAQUE" || /^(OOF|BUSY)$/i.test(textOf(component, "x-microsoft-cdo-busystatus"));
+const isBusy = (block: Block): boolean => /^opaque$/i.test(textOf(block, "transp")) || /^(oof|busy)$/i.test(textOf(block, "x-microsoft-cdo-busystatus"));
 
-/** What is the same for every date of an entry. A long series would look it up thousands of times. */
-type Facts = {
+/** A date that is named in order to be moved or left out: exactly, or only by its day. */
+type Mark = { wall: number; byDay: boolean };
+const hits = ({ wall, byDay }: Mark, at: number): boolean => wall === (byDay ? at - minuteOf(at) : at);
+
+/** What an entry says, on the clock of its own zone. */
+type Entry = {
+  block: Block;
   details: Omit<Meeting, "start" | "end">;
-  zone: string | undefined;
-  /** Minutes, if the entry begins and ends in different time zones. */
-  length: number | undefined;
-  busy: boolean;
+  idle: boolean;
+  /** It takes whole days. */
+  whole: boolean;
+  zone: Zone;
+  start: number;
+  /** From start to end, on the wall. */
+  length: number;
+  /** The same in real time, if the file says so. */
+  real?: number;
 };
 
-export type Reading = Pick<Calendar, "name" | "meetings" | "daysOff" | "skipped" | "through">;
+/** What a file holds that is no calendar. */
+function reasonFor(raw: string): string {
+  if (!raw.trim()) return messages.nothing;
+  if (/^\s*<(!doctype|html|\?xml)/i.test(raw)) return messages.page;
+  const [first, second = 0] = raw.trim().split(/\r?\n/, 2).map((line) => line.split(/[,;\t]/).length);
+  return first > 2 || (first === 2 && second === 2) ? messages.table : messages.other;
+}
 
-/** `through` is the last year in which repeats are followed. */
-export function readCalendar(raw: string, through: number, tell: (done: number, all: number) => void = () => undefined): Reading {
+export type Reading = Pick<Calendar, "name" | "meetings" | "daysOff" | "skipped" | "through" | "endless" | "strange">;
+
+/** `through` is the last year in which repeats are followed, `here` the clock on which meetings are written down. */
+export function readCalendar(raw: string, through: number, tell: (done: number, all: number) => void = () => undefined, here: Zone = device): Reading {
   const found = sift(raw);
-  if (!found) throw new CalendarError(messages.other);
-  const { name, zones, events } = found;
-  const root = new ICAL.Component(["vcalendar", [], []]);
-  for (const zone of zones) {
-    try {
-      root.addSubcomponent(new ICAL.Component(ICAL.parse(zone)));
-    } catch {
-      // The browser's own knowledge of the zone takes over.
-    }
-  }
+  if (!found) throw new CalendarError(reasonFor(raw));
+  const { name, zones, events, cut } = found;
+  const end = dayOf(through + 1, 0, 1) * DAY - 1;
+  const { named, strange } = clocks(zones, here, end + DAY);
+
+  /** A time in a property, and the zone it is in. One without a zone belongs where the device is, or its series. */
+  const timeIn = (property: Property, value: unknown, otherwise: Zone): Written & { zone: Zone } => {
+    const time = written(value);
+    const zone = about(property, "tzid");
+    return { ...time, zone: time.utc ? greenwich : zone && !time.whole ? named(zone) : otherwise };
+  };
+  const onClockOf = (zone: Zone, time: Written & { zone: Zone }): number => (time.whole || time.zone === zone ? time.wall : wallAt(zone, momentAt(time.zone, time.wall)));
 
   const owner = /^[^@\s]+@[^@\s]+$/.test(name) ? name.toLowerCase() : "";
-  const single: Component[] = [];
-  const exceptions = new Map<string, Component[]>();
-  const idle = new Set<Component>();
-  let skipped = 0;
+  const entryOf = (block: Block): Entry => {
+    const from = one(block, "dtstart");
+    if (!from) throw new Error("no start");
+    const { wall: start, whole, zone } = timeIn(from, from[3], here);
+    const until = one(block, "dtend");
+    const lasts = lengthIn(textOf(block, "duration"));
+    let length = lasts ? lasts.days * DAY + lasts.minutes : 0;
+    if (until) length = onClockOf(zone, timeIn(until, until[3], zone)) - start;
+    if (whole) length = Math.max(DAY, Math.floor(length / DAY) * DAY);
+    return { block, details: detailsOf(block), idle: isIdle(block, owner) || (whole && !isBusy(block)), whole, zone, start, length, real: !until && lasts && !lasts.days ? lasts.minutes : undefined };
+  };
+  const markIn = ({ zone, start, whole }: Entry, property: Property, value: unknown): Mark => {
+    const time = timeIn(property, value, zone);
+    const wall = onClockOf(zone, time);
+    // Outlook also writes the bare day as midnight.
+    const byDay = whole || time.whole || (minuteOf(wall) === 0 && minuteOf(start) !== 0);
+    return { wall: byDay ? wall - minuteOf(wall) : wall, byDay };
+  };
+
+  let skipped = cut ? 1 : 0;
+  const series: Entry[] = [];
+  const moved = new Map<string, Entry[]>();
   for (const text of events) {
     try {
-      const component = new ICAL.Component(ICAL.parse(text), root);
-      if (!component.hasProperty("dtstart")) throw new Error("no start");
-      if (isIdle(component, owner)) idle.add(component);
-      if (component.hasProperty("recurrence-id")) {
-        const id = textOf(component, "uid");
-        exceptions.set(id, [...(exceptions.get(id) ?? []), component]);
-      } else single.push(component);
+      const entry = entryOf(parse(text));
+      if (one(entry.block, "recurrence-id")) {
+        const id = textOf(entry.block, "uid");
+        moved.set(id, [...(moved.get(id) ?? []), entry]);
+      } else series.push(entry);
     } catch {
       skipped += 1;
     }
   }
 
-  const local = clock();
   const meetings: Meeting[] = [];
   const daysOff = new Set<number>();
-  const used = new Set<Component>();
-  let steps = 0;
-  let repeats = false;
-
-  const known = new Map<Component, Facts>();
-  const factsOf = (component: Component): Facts => {
-    let facts = known.get(component);
-    if (!facts) {
-      const zone = zoneOf(component, "dtstart");
-      const endZone = zoneOf(component, "dtend");
-      const length = endZone && endZone !== zone ? local(component.getFirstPropertyValue("dtend") as Time, endZone) - local(component.getFirstPropertyValue("dtstart") as Time, zone) : undefined;
-      facts = { details: detailsOf(component), zone, length, busy: isBusy(component) };
-      known.set(component, facts);
-    }
-    return facts;
-  };
-
-  /** Writes down one occurrence. Returns false when there is nothing to write down. */
-  const write = (component: Component, startDate: Time, endDate: Time): boolean => {
-    if (idle.has(component)) return false;
-    const { details, zone, length, busy } = factsOf(component);
-    if (startDate.isDate) {
-      if (!busy) return false;
-      const from = Date.UTC(startDate.year, startDate.month - 1, startDate.day) / 86_400_000;
-      const until = Math.max(from + 1, Date.UTC(endDate.year, endDate.month - 1, endDate.day) / 86_400_000);
-      for (let one = from; one < Math.min(until, from + 366); one += 1) daysOff.add(one);
+  /** Writes down one date. Returns false when there is nothing to write down. */
+  const write = (entry: Entry, start: number, length: number): boolean => {
+    const { details, idle, whole, zone } = entry;
+    if (idle) return false;
+    const off = (from: number, until: number): true => {
+      for (let day = Math.max(0, Math.floor(from / DAY)); day < Math.min(until / DAY, from / DAY + 366); day += 1) daysOff.add(day);
       return true;
-    }
-    const start = local(startDate, zone);
-    const end = length === undefined ? local(endDate, zone) : start + length;
-    if (start >= end || end - start > LONGEST) return false;
-    meetings.push({ ...details, start, end });
+    };
+    // From midnight to midnight, or a minute short of it, is a whole day as well.
+    const isWhole = (from: number, until: number) => minuteOf(from) === 0 && (minuteOf(until) === 0 || minuteOf(until) === DAY - 1) && until - from >= DAY - 1;
+    if (whole || isWhole(start, start + length)) return off(start, start + length);
+    const begins = momentAt(zone, start);
+    const real = length === entry.length && entry.real !== undefined ? entry.real : momentAt(zone, start + length) - begins;
+    // In the hour that the clocks skip, the end can come before the start. Then the written length holds.
+    const lasts = real > 0 ? real : length;
+    const from = wallAt(here, begins);
+    const until = wallAt(here, begins + lasts);
+    if (isWhole(from, until)) return off(from, until);
+    if (lasts <= 0 || lasts > LONGEST || from < 0) return false;
+    // The night on which the clocks change is an hour longer or shorter than it looks.
+    meetings.push({ ...details, start: from, end: lasts < DAY ? from + lasts : until });
+    if (meetings.length > LIMIT) throw new CalendarError(messages.many);
     return true;
   };
 
-  single.forEach((component, index) => {
-    if (index % 100 === 0) tell(index, single.length);
-    let written = false;
-    try {
-      const own = exceptions.get(textOf(component, "uid")) ?? [];
-      const event = new ICAL.Event(component, { exceptions: own });
-      if (event.isRecurring()) repeats = true;
-      // None of it takes place, and no date of it was moved.
-      const over = idle.has(component) && !own.length;
-      const { duration } = event;
-      const iterator = event.iterator();
-      while (!over) {
-        steps += 1;
-        if (steps > LIMIT) throw new CalendarError(messages.many);
-        const next = iterator.next();
-        if (!next || next.year > through) break;
-        if (!own.length) {
-          const end = next.clone();
-          end.addDuration(duration);
-          written = write(component, next, end) || written;
-          continue;
+  /** Every date of an entry on its own clock, some of them with their own length. */
+  const datesIn = (entry: Entry): Map<number, number> => {
+    const { block, zone, start, length } = entry;
+    const dates = new Map<number, number>();
+    const keep = (at: number, lasts = length) => {
+      dates.set(at, lasts);
+      if (dates.size > MOST) throw new TooOften();
+    };
+    const rules = rulesOf(block);
+    for (const rule of rules) {
+      let last = end;
+      if (rule.until !== undefined) {
+        const until = written(rule.until);
+        last = until.whole ? until.wall + DAY - 1 : until.utc ? wallAt(zone, until.wall) : until.wall;
+      }
+      for (const at of datesOf(rule, start, Math.min(end, last))) keep(at);
+    }
+    if (!rules.length) keep(start);
+    const each = (key: string, use: (property: Property, value: unknown) => void) => {
+      for (const property of all(block, key)) {
+        for (const value of property.slice(3)) {
+          try {
+            use(property, value);
+          } catch (error) {
+            if (error instanceof TooOften) throw error;
+          }
         }
-        // Slower: looks at every date whether it was moved.
-        const { item, startDate, endDate } = event.getOccurrenceDetails(next);
-        if (item.component !== component) used.add(item.component);
-        written = write(item.component, startDate, endDate) || written;
+      }
+    };
+    each("rdate", (property, value) => {
+      const [first, last] = Array.isArray(value) ? value : [value];
+      const time = timeIn(property, first, zone);
+      const at = time.whole ? time.wall + minuteOf(start) : onClockOf(zone, time);
+      const lasts = last === undefined ? undefined : lengthIn(String(last));
+      keep(at, last === undefined ? length : lasts ? lasts.days * DAY + lasts.minutes : onClockOf(zone, timeIn(property, last, zone)) - at);
+    });
+    each("exdate", (property, value) => {
+      const mark = markIn(entry, property, value);
+      if (!mark.byDay) dates.delete(mark.wall);
+      else for (const at of dates.keys()) if (hits(mark, at)) dates.delete(at);
+    });
+    return dates;
+  };
+
+  const used = new Set<Entry>();
+  const endless = new Set<string>();
+  let repeats = false;
+  series.forEach((entry, index) => {
+    if (index % 100 === 0) tell(index, series.length);
+    // None of it takes place. Dates that were moved out of it are looked at below.
+    if (entry.idle) {
+      skipped += 1;
+      return;
+    }
+    let some = false;
+    try {
+      const id = textOf(entry.block, "uid");
+      const changes = (id ? (moved.get(id) ?? []) : []).flatMap((change) => {
+        try {
+          const property = one(change.block, "recurrence-id") as Property;
+          return [{ change, mark: markIn(entry, property, property[3]), onwards: /^thisandfuture$/i.test(about(property, "range")) }];
+        } catch {
+          return [];
+        }
+      });
+      const onwards = changes.filter((one) => one.onwards).sort((a, b) => a.mark.wall - b.mark.wall);
+      const dates = datesIn(entry);
+      if (dates.size > 1 || rulesOf(entry.block).length) repeats = true;
+      for (const [at, length] of [...dates].sort(([a], [b]) => a - b)) {
+        const exact = changes.filter((one) => !one.onwards && hits(one.mark, at));
+        const later = onwards.findLast(({ mark }) => mark.wall <= at);
+        for (const { change } of exact) used.add(change);
+        const own = exact.at(-1)?.change;
+        if (own) some = write(own, own.start, own.length) || some;
+        else if (later) {
+          used.add(later.change);
+          const { zone, start, length: lasts } = later.change;
+          // Moved by as much as the date from which on it holds.
+          const shift = wallAt(entry.zone, momentAt(zone, start)) - later.mark.wall - (later.mark.byDay ? minuteOf(entry.start) : 0);
+          some = write(later.change, zone === entry.zone ? at + shift : wallAt(zone, momentAt(entry.zone, at + shift)), lasts) || some;
+        } else some = write(entry, at, length) || some;
       }
     } catch (error) {
       if (error instanceof CalendarError) throw error;
+      if (error instanceof TooOften) endless.add(entry.details.title);
     }
-    if (!written) skipped += 1;
+    if (!some) skipped += 1;
   });
 
-  // A single date out of a series: its series is in another file, or no longer has that date.
-  for (const component of [...exceptions.values()].flat()) {
-    if (used.has(component)) continue;
-    try {
-      const event = new ICAL.Event(component);
-      if (event.startDate.year > through) continue;
-      if (!write(component, event.startDate, event.endDate)) skipped += 1;
-    } catch {
-      skipped += 1;
-    }
+  // A single date out of a series: its series is in another file, was cancelled, or no longer has that date.
+  for (const entry of [...moved.values()].flat()) {
+    if (!used.has(entry) && entry.start <= end && !write(entry, entry.start, entry.length)) skipped += 1;
   }
 
-  if (!meetings.length) throw new CalendarError(messages.empty);
+  if (!meetings.length && !daysOff.size) throw new CalendarError(endless.size ? messages.many : cut ? messages.cut : messages.empty);
   meetings.sort((a, b) => a.start - b.start);
-  return { name, meetings, daysOff: [...daysOff].sort((a, b) => a - b), skipped, through: repeats ? through : undefined };
+  return { name, meetings, daysOff: [...daysOff].sort((a, b) => a - b), skipped, through: repeats ? through : undefined, ...(endless.size ? { endless: [...endless] } : {}), ...(strange.size ? { strange: [...strange] } : {}) };
 }

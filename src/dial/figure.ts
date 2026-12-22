@@ -1,8 +1,7 @@
 // Works out the shapes of the dial and of the year: plain path strings,
 // collected by colour. The page and the saved report draw the same ones.
-import type { Day, Habit } from "../time/analyse";
-import { SLOT } from "../time/analyse";
-import type { Span } from "../time/pieces";
+import { type Day, type Habit, SLOT, type When } from "../time/analyse";
+import { byStart, type Span } from "../time/pieces";
 import { block, byHour, curve, point, radius, type Side, type Sweep } from "./geometry";
 
 /** Path strings by hour of the day. Empty ones are left out. */
@@ -65,18 +64,19 @@ export type Load = {
 };
 
 /** Boils the days of a year down to what the ring of rays and the field show. */
-export function loadOf(days: readonly Day[], side: "now" | "after" = "now"): Load {
+export function loadOf(days: readonly Day[], when: When): Load {
   return {
     days: days.map((day) => {
       const minutes = new Map<number, number>();
-      const taken = day.entries.flatMap((entry) => (entry[side] ? [entry[side] as Span] : [])).sort((a, b) => a[0] - b[0]);
+      const taken = (day.counts ? day.entries : []).flatMap(({ [when]: span }) => (span ? [span] : [])).sort(byStart);
       let at = 0;
       for (const [from, until] of taken) {
         for (const { hour, span } of byHour([Math.max(at, from), Math.max(at, until)])) minutes.set(hour, (minutes.get(hour) ?? 0) + span[1] - span[0]);
         at = Math.max(at, until);
       }
       const hours = [...minutes].sort((a, b) => a[0] - b[0]).map(([hour, amount]) => ({ hour, minutes: amount }));
-      return { day: day.day, works: day.works, hours, busy: day[side].busy, pieces: day[side].pieces, whole: day[side].whole };
+      const { busy, pieces, whole } = day[when];
+      return { day: day.day, works: day.works, hours, busy, pieces, whole };
     }),
   };
 }
@@ -154,10 +154,10 @@ export function columns(days: Load["days"], width = 0.74): { above: Colours; bel
 }
 
 /** One day lying flat, 24 high, against the minutes of the day: meetings above the line, three lines for a free piece below it and one for a crumb. */
-export function columnsOf(day: Pick<Day, "entries" | "after">): { above: Colours; below: Colours } {
+export function columnsOf(day: Pick<Day, "entries" | "counts" | "after">): { above: Colours; below: Colours } {
   const above = new Paint();
   const below = new Paint();
-  for (const { after } of day.entries) if (after) for (const { hour, span } of byHour(after)) above.add(hour, `M${span[0]} 1h${span[1] - span[0]}v10h${span[0] - span[1]}z`);
+  for (const { after } of day.counts ? day.entries : []) if (after) for (const { hour, span } of byHour(after)) above.add(hour, `M${span[0]} 1h${span[1] - span[0]}v10h${span[0] - span[1]}z`);
   const line = (free: Span, rows: readonly number[]) => {
     for (const { hour, span } of byHour(free)) for (const y of rows) below.add(hour, `M${span[0] + (span[0] === free[0] ? 4 : 0)} ${y}H${span[1] - (span[1] === free[1] ? 4 : 0)}`);
   };

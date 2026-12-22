@@ -32,6 +32,10 @@ export function join(spans: readonly Span[]): Span[] {
 export type Measure = {
   /** Minutes taken inside the working hours. Time that overlaps counts once. */
   busy: number;
+  /** Minutes inside the working hours that are booked again and again. */
+  overlap: number;
+  /** Minutes taken outside the working hours. Here too, time that overlaps counts once. */
+  outside: number;
   /** Free stretches that are long enough to count. */
   pieces: Span[];
   /** Free stretches that are too short to count. */
@@ -72,7 +76,8 @@ export function measure(spans: readonly Span[], windows: readonly Span[], least:
     }
     free(closes);
   }
-  return { busy, pieces, crumbs, whole, longest };
+  const booked = spans.reduce((sum, span) => sum + inside(span, windows), 0);
+  return { busy, overlap: booked - busy, outside: lengthOf(joined) - busy, pieces, crumbs, whole, longest };
 }
 
 /** How many blocks of `size` minutes still fit into free stretches, without moving a meeting. */

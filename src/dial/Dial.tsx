@@ -6,7 +6,7 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNo
 import type { Day, Entry, Habit } from "../time/analyse";
 import { type Settings, windowsOf } from "../time/calendar";
 import { dayOf, type Range, weekdayOf, yearOf } from "../time/clock";
-import { byStart, without } from "../time/pieces";
+import { byStart, type Span, without } from "../time/pieces";
 import { useNow } from "../use-now";
 import type { Words } from "../words";
 import { habitShapes, type Load, light, linesFor, Paint, rays, rim, solid } from "./figure";
@@ -27,7 +27,7 @@ export type Hover = { key: string; entry: Entry; day: number };
 type DialProps = {
   words: Words;
   settings: Settings;
-  /** The days on the rings, the first one outermost. */
+  /** The days on the rings, the first one outermost. What does not count on them is only outlined. */
   days: readonly Day[];
   /** A typical week takes the place of single days. */
   habits?: readonly Habit[];
@@ -244,6 +244,9 @@ function Wheel({ load, words, turn }: { load: Load; words: Words; turn: number }
   );
 }
 
+/** The place of a meeting that is not there. */
+const outline = ([from, until]: Span, [inner, outer]: Ring, sweep: Sweep) => block(inner + 3, outer - 3, sweep(from) + 0.3, Math.max(sweep(until) - 0.3, sweep(from) + 0.8));
+
 /** The meetings of each day above the line, and its free pieces below. */
 function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHover }: Pick<DialProps, "days" | "settings" | "picked" | "matches" | "out" | "titleOf" | "onHover"> & { open: number; fold: { key: string; by: number } | null }) {
   const { from, until } = settings;
@@ -252,20 +255,24 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
     const whole = new Paint();
     const crumbs = new Paint();
     const series = new Map<string, { entry: Entry; day: number; ring: Ring }[]>();
+    /** Meetings on a day off that is left out. */
+    const missed: string[] = [];
     days.forEach((day, index) => {
       const ring = ringOf(index, days.length, open);
       const lines = linesFor(ring);
       for (const piece of day.after.pieces) light(whole, piece, ring, sweep, lines);
       for (const piece of day.after.crumbs) light(crumbs, piece, ring, sweep, 1);
-      for (const entry of [...day.entries].sort((a, b) => byStart(a.now, b.now))) {
+      if (!day.counts) missed.push(...day.entries.map(({ now }) => outline(now, ring, sweep)));
+      for (const entry of day.counts ? [...day.entries].sort((a, b) => byStart(a.now, b.now)) : []) {
         const list = series.get(entry.placed.key) ?? [];
         list.push({ entry, day: day.day, ring });
         series.set(entry.placed.key, list);
       }
     });
-    return { whole: whole.done(), crumbs: crumbs.done(), series: [...series] };
+    return { whole: whole.done(), crumbs: crumbs.done(), missed: missed.join(""), series: [...series] };
   }, [days, open, sweep]);
-  const named = titleOf && open >= 0;
+  // What is only outlined carries no name: there is nothing it could stand on.
+  const named = titleOf && days[open]?.counts ? days[open] : undefined;
   return (
     <svg className="dial-rings" viewBox={view} aria-hidden="true">
       <g className="dial-light">
@@ -276,13 +283,14 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
           <path key={hour} d={d} stroke={lit[hour]} />
         ))}
       </g>
+      {shapes.missed ? <path className="dial-ghost" d={shapes.missed} /> : null}
       {shapes.series.map(([key, list]) => {
         const gone = out.has(key);
         const by = fold?.key === key ? fold.by : gone ? -1 : 1;
         const faded = (picked && picked !== key) || (matches && !matches(key));
         return (
           <g key={key} className="dial-series" data-series={key} data-faded={faded ? "" : undefined} data-picked={picked === key ? "" : undefined} data-out={gone ? "" : undefined}>
-            {gone || fold?.key === key ? <path className="dial-ghost" d={list.map(({ entry, ring }) => block(ring[0] + 3, ring[1] - 3, sweep(entry.now[0]) + 0.3, Math.max(sweep(entry.now[1]) - 0.3, sweep(entry.now[0]) + 0.8))).join("")} /> : null}
+            {gone || fold?.key === key ? <path className="dial-ghost" d={list.map(({ entry, ring }) => outline(entry.now, ring, sweep)).join("")} /> : null}
             <g className="dial-fold" style={{ transform: `scaleY(${by.toFixed(3)})` }}>
               {list.map(({ entry, day, ring }) => {
                 // Taken out, the whole block lies below the line. Shortened, only the end of it does.
@@ -293,7 +301,7 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
                     {stands ? solid(stands, ring, sweep).map(({ hour, d }) => <path key={hour} d={d} fill={sky[hour]} stroke={isNight(hour) ? lit[hour] : undefined} className="dial-block" />) : null}
                     {cut.flatMap((span) => solid(span, ring, sweep, "below").map(({ hour, d }) => <path key={`cut${hour}`} d={d} fill={sky[hour]} stroke={isNight(hour) ? lit[hour] : undefined} className="dial-block" />))}
                     {cut.map((span) => (
-                      <path key={span[0]} className="dial-ghost" d={block(ring[0] + 3, ring[1] - 3, sweep(span[0]) + 0.3, Math.max(sweep(span[1]) - 0.3, sweep(span[0]) + 0.8))} />
+                      <path key={span[0]} className="dial-ghost" d={outline(span, ring, sweep)} />
                     ))}
                   </g>
                 );
@@ -302,13 +310,13 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
           </g>
         );
       })}
-      {named ? days[open]?.entries.map((entry) => (entry.after ? <Name key={`${entry.placed.key}/${entry.now[0]}`} title={titleOf(entry)} span={entry.after} ring={ringOf(open, days.length, open)} sweep={sweep} /> : null)) : null}
+      {named && titleOf ? named.entries.map((entry) => (entry.after ? <Name key={`${entry.placed.key}/${entry.now[0]}`} title={titleOf(entry)} span={entry.after} ring={ringOf(open, days.length, open)} sweep={sweep} /> : null)) : null}
     </svg>
   );
 }
 
 /** A title on its block, set once for each size of dial. The style sheet shows the one that fits. */
-function Name({ title, span, ring, sweep }: { title: string; span: readonly [number, number]; ring: Ring; sweep: Sweep }) {
+function Name({ title, span, ring, sweep }: { title: string; span: Span; ring: Ring; sweep: Sweep }) {
   const id = useId();
   const [inner, outer] = ring;
   const [a, b] = [sweep(span[0]) + 0.35, sweep(span[1]) - 0.35];
@@ -403,28 +411,18 @@ function Marks({ words, settings, days, habits, open, width, length }: Pick<Dial
         const [inner, outer] = ringOf(index, count, open);
         const x = (inner + outer) / 2;
         const weekday = habits ? habits[index].weekday : weekdayOf(days[index].day);
-        const day = habits ? undefined : days[index];
         // Beside the open day there is no room for names.
         if (open >= 0 && open !== index) return null;
         const short = words.weekday(weekday, "short");
+        const many = count > 5 && open < 0;
         return (
-          <g key={weekday} className="dial-day">
+          <g key={weekday} className="dial-day" data-many={many ? "" : undefined}>
             <text x={-x} y={-9} className="roomy">
-              {short.length <= 4 ? short : words.weekday(weekday, "narrow")}
+              {short.length <= 4 && !many ? short : words.weekday(weekday, "narrow")}
             </text>
             <text x={-x} y={-9} className="tight">
               {words.weekday(weekday, "narrow")}
             </text>
-            {day?.works ? (
-              <>
-                <text x={x} y={-9} className="roomy">
-                  {words.hours(day.after.busy).value}
-                </text>
-                <text x={x} y={24} className="roomy under">
-                  {words.hours(day.after.whole).value}
-                </text>
-              </>
-            ) : null}
           </g>
         );
       })}

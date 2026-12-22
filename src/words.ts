@@ -2,7 +2,7 @@
 // by hand: the pages are built on a server, and its idea of a date must not
 // differ by a space from the browser's.
 import { plural, t } from "./i18n";
-import { dateOf, monthOf, type Range, weekdayOf } from "./time/clock";
+import { dateOf, monthOf, type Range, weekdayOf, yearOf } from "./time/clock";
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -10,29 +10,30 @@ const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 const someMonday = 4;
 
 type Length = "long" | "short" | "narrow";
-type Figure = { value: string; unit: string };
+/** Names of months and weekdays cut short, and the year behind the date. */
+type DateStyle = { short?: boolean; year?: boolean };
+/** A figure, or the unit that belongs to the figure before it. */
+export type Part = { text: string; unit?: boolean };
 
 export type Words = {
   lang: string;
   /** Written from right to left. */
   rtl: boolean;
-  number: (value: number, digits?: number) => string;
+  number: (value: number) => string;
   percent: (share: number) => string;
-  /** Hours as a figure with its unit apart: 14.8 and h. */
-  hours: (minutes: number) => Figure;
-  /** Hours in running text: 14.8 h. */
-  hoursText: (minutes: number) => string;
-  /** 1 h 30 m */
+  /** How long something takes: 4 h 15, 4 h 05, 15 min, and whole hours from a hundred on. */
   duration: (minutes: number) => string;
+  /** The same in parts, to set the units smaller than the figures. */
+  parts: (minutes: number) => Part[];
   /** 09:30. The end of a day stays 24:00. */
   time: (minutes: number) => string;
   weekday: (index: number, length?: Length) => string;
   month: (index: number, length?: Length) => string;
   monthYear: (day: number) => string;
   /** Monday 16 March */
-  day: (day: number, length?: Exclude<Length, "narrow">) => string;
-  /** 16 to 22 March. A range over two months has short names in any case. */
-  range: (range: Range, length?: Exclude<Length, "narrow">) => string;
+  day: (day: number, style?: DateStyle) => string;
+  /** 16 to 22 March. A range over two months has short names in any case, and one over two years names both. */
+  range: (range: Range, style?: DateStyle) => string;
   year: (year: number) => string;
   money: (amount: number, currency: string) => string;
   /** A count with its noun. The number is written the way the language writes numbers. */
@@ -42,18 +43,52 @@ export type Words = {
 const count = (number: Words["number"]): Words["count"] => (value, one, other, values) => plural(value, one, other, values).replace(String(value), number(value));
 /** Large sums need no decimals, small ones do. */
 const cents = (amount: number) => (Math.abs(amount) < 100 && !Number.isInteger(amount) ? 2 : 0);
-/** Halves and quarters are worth a decimal; nobody plans in hundredths. */
-const step = (minutes: number) => (minutes >= 6000 || minutes % 60 === 0 ? 0 : 1);
-/** 14.75 is 14.8, and 0.05 stays 0.1 rather than nothing. */
-const hour = (minutes: number) => (minutes > 0 && minutes < 6 ? 0.1 : minutes / 60);
+
+/** Hours and minutes, the way they are said. Beside a hundred hours nobody asks for the minutes. */
+function split(minutes: number): { hours?: number; rest?: number } {
+  const whole = Math.round(minutes);
+  if (whole > 0 && whole < 60) return { rest: whole };
+  return whole < 6000 ? { hours: Math.floor(whole / 60), rest: whole % 60 || undefined } : { hours: Math.round(whole / 60) };
+}
+type Lengths = Pick<Words, "duration" | "parts">;
+/** These languages write 4 h 15, and the minutes behind the h need no unit of their own. */
+const withH = ["de", "es", "fr", "it", "pl", "pt"];
+function shortLengths(number: Words["number"]): Lengths {
+  const parts: Words["parts"] = (minutes) => {
+    const { hours, rest = 0 } = split(minutes);
+    if (hours === undefined) return [{ text: number(rest) }, { text: "min", unit: true }];
+    return [{ text: number(hours) }, { text: "h", unit: true }, ...(rest ? [{ text: String(rest).padStart(2, "0") }] : [])];
+  };
+  return { parts, duration: (minutes) => parts(minutes).map(({ text }) => text).join("\u00a0") };
+}
+/** The others name both units, in the words of their own language. */
+function longLengths(lang: string): Lengths {
+  // In some languages the narrow form of "hour" is a letter nobody reads as an hour.
+  const unitDisplay = ["ja", "tr", "uk", "nl", "vi"].includes(lang) ? "short" : "narrow";
+  const [hour, minute] = (["hour", "minute"] as const).map((unit) => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay, maximumFractionDigits: 0 }));
+  const figures = (minutes: number) => {
+    const { hours, rest } = split(minutes);
+    return [
+      { format: hour, value: hours },
+      { format: minute, value: rest },
+    ].filter((one): one is { format: Intl.NumberFormat; value: number } => one.value !== undefined);
+  };
+  return {
+    duration: (minutes) => figures(minutes).map(({ format, value }) => format.format(value).replaceAll(" ", "\u00a0")).join(" "),
+    parts: (minutes) =>
+      figures(minutes).flatMap(({ format, value }) => {
+        const written = format.formatToParts(value).filter(({ type }) => type !== "literal");
+        const text = (unit: boolean) => written.filter(({ type }) => (type === "unit") === unit).map((part) => part.value).join("");
+        return [{ text: text(false) }, { text: text(true), unit: true }];
+      }),
+  };
+}
 
 function english(): Words {
-  const number: Words["number"] = (value, digits = 0) => {
-    const [whole, rest] = Math.abs(value).toFixed(digits).split(".");
-    const sign = value < 0 && Number(value.toFixed(digits)) !== 0 ? "-" : "";
-    return `${sign}${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${rest && Number(rest) ? `.${rest.replace(/0+$/, "")}` : ""}`;
+  const number: Words["number"] = (value) => {
+    const whole = Math.round(Math.abs(value));
+    return `${value < 0 && whole ? "-" : ""}${String(whole).replace(/\B(?=(\d{3})+$)/g, ",")}`;
   };
-  const hours: Words["hours"] = (minutes) => ({ value: number(hour(minutes), step(minutes)), unit: "h" });
   const month: Words["month"] = (index, length = "long") => (length === "long" ? months[index] : months[index].slice(0, length === "short" ? 3 : 1));
   const weekday: Words["weekday"] = (index, length = "long") => (length === "long" ? weekdays[index] : weekdays[index].slice(0, length === "short" ? 3 : 1));
   const date = (day: number) => dateOf(day).getUTCDate();
@@ -62,18 +97,21 @@ function english(): Words {
     rtl: false,
     number,
     percent: (share) => `${number(share * 100)}%`,
-    hours,
-    hoursText: (minutes) => `${hours(minutes).value}\u00a0h`,
-    duration: (minutes) => (minutes < 60 ? `${number(minutes)}\u00a0min` : `${number(Math.floor(minutes / 60))}\u00a0h${minutes % 60 ? ` ${Math.round(minutes % 60)}\u00a0min` : ""}`),
+    ...shortLengths(number),
     time: (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`,
     weekday,
     month,
     monthYear: (day) => `${months[monthOf(day)]} ${dateOf(day).getUTCFullYear()}`,
-    day: (day, length = "long") => `${weekday(weekdayOf(day), length)} ${date(day)} ${month(monthOf(day), length)}`,
-    range: ([from, until], length = "long") => {
+    day: (day, { short, year } = {}) => {
+      const length = short ? "short" : "long";
+      return `${weekday(weekdayOf(day), length)} ${date(day)} ${month(monthOf(day), length)}${year ? ` ${yearOf(day)}` : ""}`;
+    },
+    range: ([from, until], { short, year } = {}) => {
       const last = until - 1;
-      if (last <= from) return `${date(from)} ${month(monthOf(from), length)}`;
-      return monthOf(from) === monthOf(last) ? `${date(from)} to ${date(last)} ${month(monthOf(last), length)}` : `${date(from)} ${month(monthOf(from), "short")} to ${date(last)} ${month(monthOf(last), "short")}`;
+      const behind = (day: number) => (year ? ` ${yearOf(day)}` : "");
+      if (monthOf(from) === monthOf(last)) return `${last > from ? `${date(from)} to ` : ""}${date(last)} ${month(monthOf(last), short ? "short" : "long")}${behind(last)}`;
+      const [a, b] = [from, last].map((day) => `${date(day)} ${month(monthOf(day), "short")}`);
+      return `${a}${yearOf(from) === yearOf(last) ? "" : behind(from)} to ${b}${behind(last)}`;
     },
     year: String,
     money: (amount, currency) => {
@@ -89,48 +127,35 @@ function other(lang: string): Words {
   const zone = { calendar: "gregory", timeZone: "UTC" } as const;
   const date = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...zone, ...options });
   const ms = (day: number) => day * 86_400_000;
-  const numbers = [0, 1, 2].map((digits) => new Intl.NumberFormat(lang, { maximumFractionDigits: digits }));
-  const number: Words["number"] = (value, digits = 0) => numbers[Math.min(2, digits)].format(value);
+  const whole = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+  const number: Words["number"] = (value) => whole.format(value);
   const plain = new Intl.NumberFormat(lang, { useGrouping: false });
   const two = new Intl.NumberFormat(lang, { minimumIntegerDigits: 2 });
   const percents = new Intl.NumberFormat(lang, { style: "percent" });
-  // In some languages the narrow form of "hour" is a letter nobody reads as an hour.
-  const unitDisplay = ["ja", "tr", "uk", "nl", "vi"].includes(lang) ? "short" : "narrow";
-  const unit = (name: "hour" | "minute", digits: number) => new Intl.NumberFormat(lang, { style: "unit", unit: name, unitDisplay, maximumFractionDigits: digits });
-  const hourUnits = [unit("hour", 0), unit("hour", 1)];
-  const minuteUnit = unit("minute", 0);
-  const hours: Words["hours"] = (minutes) => {
-    const parts = hourUnits[step(minutes)].formatToParts(hour(minutes));
-    const pick = (wanted: boolean) => parts.filter(({ type }) => (type === "unit") === wanted && type !== "literal").map(({ value }) => value).join("").trim();
-    return { value: pick(false), unit: pick(true) };
-  };
   const names = {
     weekday: { long: date({ weekday: "long" }), short: date({ weekday: "short" }), narrow: date({ weekday: "narrow" }) },
     month: { long: date({ month: "long" }), short: date({ month: "short" }), narrow: date({ month: "narrow" }) },
-    day: { long: date({ weekday: "long", day: "numeric", month: "long" }), short: date({ weekday: "short", day: "numeric", month: "short" }) },
   };
   const monthYear = date({ month: "long", year: "numeric" });
-  const spans = { long: date({ day: "numeric", month: "long" }), short: date({ day: "numeric", month: "short" }) };
+  /** Long and short dates, without the year and with it. */
+  const styles = (weekday: boolean) => {
+    const made = [false, true].map((year) => (["long", "short"] as const).map((length) => date({ weekday: weekday ? length : undefined, day: "numeric", month: length, year: year ? "numeric" : undefined })));
+    return ({ short = false, year = false }: DateStyle) => made[Number(year)][Number(short)];
+  };
+  const [dates, spans] = [styles(true), styles(false)];
   const money = new Map<string, Intl.NumberFormat>();
-  const tight = (text: string) => text.replaceAll(" ", "\u00a0");
   return {
     lang,
     rtl: lang === "ar" || lang === "ur",
     number,
     percent: (share) => percents.format(share),
-    hours,
-    hoursText: (minutes) => tight(hourUnits[step(minutes)].format(hour(minutes))),
-    duration: (minutes) => {
-      if (minutes < 60) return tight(minuteUnit.format(minutes));
-      const whole = tight(hourUnits[0].format(Math.floor(minutes / 60)));
-      return minutes % 60 ? `${whole} ${tight(minuteUnit.format(minutes % 60))}` : whole;
-    },
+    ...(withH.includes(lang) ? shortLengths(number) : longLengths(lang)),
     time: (minutes) => `${two.format(Math.floor(minutes / 60))}:${two.format(minutes % 60)}`,
     weekday: (index, length = "long") => names.weekday[length].format(ms(someMonday + index)),
     month: (index, length = "long") => names.month[length].format(Date.UTC(2026, index, 1)),
     monthYear: (day) => monthYear.format(ms(day)),
-    day: (day, length = "long") => names.day[length].format(ms(day)),
-    range: ([from, until], length = "long") => spans[monthOf(from) === monthOf(until - 1) ? length : "short"].formatRange(ms(from), ms(until - 1)),
+    day: (day, style = {}) => dates(style).format(ms(day)),
+    range: ([from, until], style = {}) => spans(monthOf(from) === monthOf(until - 1) ? style : { ...style, short: true }).formatRange(ms(from), ms(until - 1)),
     year: (year) => plain.format(year),
     money: (amount, currency) => {
       const digits = cents(amount);

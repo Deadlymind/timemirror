@@ -23,3 +23,6 @@ export type Scene = {
   out: ReadonlySet<string>;
   picked: string | null;
 };
+
+/** Changes the desk. Changes with the same label that follow each other quickly are one step to undo. */
+export type Edit = (change: (desk: Desk) => Desk, label?: string) => void;

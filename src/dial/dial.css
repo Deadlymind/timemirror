@@ -155,9 +155,6 @@
 .dial .dial-hour.late {
   fill: #fff3c4;
 }
-.dial .dial-day .under {
-  font-weight: 350;
-}
 .dial :is(.tight, .tiny) {
   display: none;
 }
@@ -188,12 +185,15 @@
 .dial-centre > :last-child {
   padding-top: 1.2cqw;
 }
+/* As large as the hole allows. Some languages need more letters for an hour. */
 .dial-centre .figure {
-  font-size: 9.4cqw;
+  --most: 9.4cqw;
+  font-size: min(var(--most), 25.5cqw / var(--wide));
   letter-spacing: -0.02em;
   line-height: 0.82;
+  white-space: nowrap;
 }
-.dial-centre .figure small {
+.figure small {
   font-size: 0.46em;
   font-weight: 400;
   letter-spacing: 0;
@@ -254,7 +254,10 @@
     stroke-width: 3.4;
   }
   .dial-centre .figure {
-    font-size: 9.6cqw;
+    --most: 9.6cqw;
+  }
+  .dial .dial-day[data-many] text {
+    font-size: 26px;
   }
   .dial-centre .says {
     font-size: 13px;
@@ -277,7 +280,7 @@
     r: 10px;
   }
   .dial-centre .figure {
-    font-size: 8.9cqw;
+    --most: 8.9cqw;
   }
   .dial-centre .says,
   .dial-centre > :is(:first-child, :last-child) .says {

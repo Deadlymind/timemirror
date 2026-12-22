@@ -34,5 +34,5 @@ export function useSample(out: ReadonlySet<string>, least: number) {
 
 /** The meetings that eat into the working year, the largest first. */
 export const sampleSeries = seriesOf(untouched.days, standard)
-  .filter(({ breaks }) => breaks > 0)
-  .sort((a, b) => b.minutes - a.minutes);
+  .filter(({ now }) => now.breaks > 0)
+  .sort((a, b) => b.now.minutes - a.now.minutes);
