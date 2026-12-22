@@ -105,7 +105,7 @@ export async function covered(page: Page): Promise<string[]> {
         const over = document.elementFromPoint(x, y);
         if (!over || part.contains(over) || over.contains(part) || over.matches("input[type=file]")) return null;
         // In a drawing, one thing may stand in front of another.
-        const [drawing, other] = [part.closest("svg"), over.closest("svg")];
+        const [drawing, other] = [part.closest<Element>("svg"), over.closest<Element>("svg")];
         if (drawing && drawing !== part && drawing === other) return null;
         const [mine, theirs] = [part.closest<HTMLElement>(around), over.closest<HTMLElement>(around)];
         if (mine && mine === theirs) return null;

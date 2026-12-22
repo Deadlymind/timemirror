@@ -352,7 +352,8 @@
     isolation: isolate;
     position: sticky;
     z-index: 1;
-    top: max(var(--bar), calc((100svh + var(--bar) - var(--dial) - 36px) / 2));
+    /* It rests where the end of the page finds it: a footer of 96 pixels lies below. */
+    top: max(var(--bar), calc(100svh - var(--above) - var(--below) - 96px));
     height: calc(var(--above) + var(--below));
     padding: 16px 14px 0 var(--gutter);
   }
