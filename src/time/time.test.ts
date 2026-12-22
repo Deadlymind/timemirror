@@ -78,6 +78,14 @@ describe("days", () => {
     expect(look([holiday]).totals).toMatchObject({ workdays: 4, daysOff: 1, capacity: 4 * 480 });
     expect(look([holiday], { leaveOut: false }).totals).toMatchObject({ workdays: 5, capacity: 5 * 480 });
   });
+  it("names meetings on free days, which are in none of the sums", () => {
+    const { totals } = look([calendar([meeting("Fair", monday + 5, 10, 16), meeting("A", monday, 9, 10)])]);
+    expect(totals).toMatchObject({ meetings: 1, elsewhere: 1, outside: 0 });
+    expect(totals.now.busy).toBe(60);
+    // A night that begins on a working day is counted there.
+    const party = { title: "Party", start: at(monday + 4, 22), end: at(monday + 5, 2) };
+    expect(look([calendar([party])]).totals).toMatchObject({ meetings: 1, elsewhere: 0, outside: 120 });
+  });
   it("splits a meeting over midnight, and knows the years it touches", () => {
     const party = { title: "Party", start: at(dayOf(2025, 11, 31), 23), end: at(dayOf(2026, 0, 1), 1) };
     const { days } = look([calendar([party])], { from: 0, until: DAY }, asItIs, rangeOf({ kind: "year", day: monday }));

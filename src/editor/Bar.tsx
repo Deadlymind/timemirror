@@ -37,9 +37,8 @@ export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, r
     .filter(({ on }) => on)
     .map(called)
     .join(", ");
-  const open = !names ? t("No calendar") : findings.sample ? t("Sample: {names}", { names }) : names;
   return (
-    <div className="bar" role="toolbar" aria-label="Workspace">
+    <div className="bar" role="group" aria-label="Workspace">
       <button type="button" className="btn open" onClick={onOpen}>
         <FolderOpen size={20} strokeWidth={2} aria-hidden="true" />
         <span>Open calendar</span>
@@ -50,7 +49,16 @@ export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, r
         label={
           <>
             <CalendarDays size={20} strokeWidth={2} aria-hidden="true" />
-            <span data-user-content="">{open}</span>
+            {names && findings.sample ? (
+              <>
+                <span className="long" data-user-content="">
+                  {t("Sample: {names}", { names })}
+                </span>
+                <span className="short">Sample</span>
+              </>
+            ) : (
+              <span data-user-content="">{names || t("No calendar")}</span>
+            )}
           </>
         }
       >

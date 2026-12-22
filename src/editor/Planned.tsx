@@ -1,7 +1,7 @@
 "use client";
 // Above the line: the meetings of the period, as a list, in groups, or day by day.
 import { ListChevronsDownUp, ListChevronsUpDown } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { Find } from "./Bar";
 import { Days } from "./Days";
@@ -38,12 +38,13 @@ function summaryOf({ words, findings }: Scene): string {
     const times = found.reduce((sum, one) => sum + one.times, 0);
     return `${words.count(times, "{count} event", "{count} events")}, ${words.hoursText(found.reduce((sum, one) => sum + one.minutes, 0))}`;
   }
-  const { meetings, capacity, now, overlap, outside } = totals;
+  const { meetings, capacity, now, overlap, outside, elsewhere } = totals;
   return [
     words.count(meetings, "{count} event", "{count} events"),
     t("{percent} of working hours booked", { percent: words.percent(capacity ? now.busy / capacity : 0) }),
     ...(overlap > 0 ? [t("{time} in overlapping bookings", { time: words.duration(overlap) })] : []),
     ...(outside > 0 ? [t("{time} outside working hours", { time: words.duration(outside) })] : []),
+    ...(elsewhere > 0 ? [words.count(elsewhere, "{count} event on a free day", "{count} events on free days")] : []),
   ].join(", ");
 }
 
@@ -52,6 +53,13 @@ export function Planned({ scene, filter, onFilter, tall, onTall, onDesk, onPick,
   const { words, desk, period, findings, titleOf, picked } = scene;
   const { days, series, shares, groupOf, matches, range } = findings;
   const Icon = tall ? ListChevronsDownUp : ListChevronsUpDown;
+  // The entries of a day are in no order, so the earliest of each meeting is looked for.
+  const starts = useMemo(() => {
+    if (period.kind !== "day") return undefined;
+    const first = new Map<string, number>();
+    for (const { placed, now } of days[0]?.entries ?? []) first.set(placed.key, Math.min(now[0], first.get(placed.key) ?? now[0]));
+    return first;
+  }, [period.kind, days]);
   return (
     <section className="pane planned" aria-labelledby="planned">
       <header>
@@ -93,6 +101,7 @@ export function Planned({ scene, filter, onFilter, tall, onTall, onDesk, onPick,
               words={words}
               series={series}
               matches={matches}
+              starts={starts}
               whatIf={desk.whatIf}
               heads={desk.heads}
               rate={desk.rate}

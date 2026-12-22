@@ -1,8 +1,9 @@
 "use client";
 // The meeting that costs the most. Every line is one person in one meeting.
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { currencies } from "@/time/money";
+import { emsOf } from "@/ui/letters";
 import { NumberField } from "@/ui/NumberSlider";
 import { useLocale } from "@/use-locale";
 import { shown, wordsIn } from "@/words";
@@ -27,15 +28,15 @@ export function Dearest() {
   const [currency, setCurrency] = useState("EUR");
   const parts = useMemo(() => tally(dearest.times, dearest.people), []);
   const hours = dearest.personMinutes / 60;
+  const price = words.money(hours * rate, currency);
   return (
     <section className="dearest">
-      <div className="dearest-sum">
-        <h2>The dearest meeting of the year</h2>
-        <p className="price" role="status" translate="no">
-          <span>{shown(dearest)}</span>
-          <strong>{words.money(hours * rate, currency)}</strong>
-        </p>
-      </div>
+      <h2>The dearest meeting of the year</h2>
+      {/* As large as it gets: the figure grows until it fills the line. */}
+      <p className="price" role="status" translate="no" style={{ "--ems": Math.max(3.2, emsOf(price)).toFixed(2) } as CSSProperties}>
+        <span>{shown(dearest)}</span>
+        <strong>{price}</strong>
+      </p>
       <div className="dearest-how">
         <p translate="no">
           {t("{people} people, {times} times, {length} each: {hours} hours of work.", {

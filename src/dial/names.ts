@@ -2,8 +2,8 @@
 // it along the ring. Short ones are narrow, so there it runs along the ray.
 import { broken } from "../ui/letters";
 
-/** Sizes in units of the drawing, for a dial with room and for a small one. */
-export const nameSizes = { roomy: [26, 23, 21], tight: [34, 30] } as const;
+/** Sizes in units of the drawing: for a dial with room, a small one, and one on a phone. */
+export const nameSizes = { roomy: [26, 23, 21], tight: [32, 28, 26, 24], tiny: [38, 34, 31] } as const;
 export type Room = keyof typeof nameSizes;
 
 export type Placed = {
@@ -42,6 +42,6 @@ function lay(title: string, [a, b]: readonly [number, number], [inner, outer]: r
 /** The largest size at which the whole title fits, or as much of it as there is room for. Null when that is nothing. */
 export function place(title: string, angles: readonly [from: number, until: number], ring: readonly [inner: number, outer: number], room: Room): Placed | null {
   const tries = nameSizes[room].map((size) => lay(title, angles, ring, size));
-  const best = tries.find(({ lines }) => lines.length && !lines.some(isCut)) ?? tries[0];
+  const best = tries.find(({ lines }) => lines.length && !lines.some(isCut)) ?? tries.reduce((most, one) => (readable(one.lines) > readable(most.lines) ? one : most));
   return best.lines.length ? best : null;
 }

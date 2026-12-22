@@ -33,6 +33,13 @@
   max-width: 17em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar .hours-button {
+  flex: none;
+}
+.bar .short {
+  display: none;
 }
 .find {
   position: relative;
@@ -61,6 +68,15 @@
 .find input::placeholder {
   color: var(--muted);
   opacity: 1;
+}
+/* The cross of the browser is blue, whatever the page looks like. */
+.find input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 4l10 10M14 4L4 14'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
 }
 .planned .find {
   display: none;
@@ -115,6 +131,7 @@
   margin-inline: -8px;
 }
 .band-year strong {
+  white-space: nowrap;
   font-size: 40px;
   font-weight: 700;
   line-height: 1;
@@ -221,17 +238,21 @@
   inset-inline-end: -8px;
   top: 8px;
 }
-.chosen,
-.filters-pane,
-.deck {
-  display: none;
-}
-
 .pane {
+  --pane: var(--ground);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
+}
+.chosen,
+.pane.filters-pane,
+.deck {
+  display: none;
+}
+.planned,
+.left-pane {
+  container: pane / inline-size;
 }
 .pane > header {
   display: flex;
@@ -282,6 +303,16 @@
   align-self: center;
   margin-inline: -10px -8px;
 }
+/* With less room the summary moves below the title and the tabs. */
+@container pane (max-width: 760px) {
+  .planned > header > p {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .planned .tabs {
+    margin-inline-start: auto;
+  }
+}
 @media (min-width: 1001px) {
   /* The list covers what is left over, and the horizon ends at the dial. */
   .plane[data-tall] .planned {
@@ -299,7 +330,8 @@
 /* ---- Lists ---- */
 .pane table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 18px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -310,7 +342,7 @@
   top: 0;
   height: 36px;
   padding: 0 8px;
-  background: var(--ground);
+  background: var(--pane);
   color: var(--muted);
   font-weight: 500;
   text-align: start;
@@ -321,6 +353,9 @@
   align-items: center;
   gap: 4px;
   min-height: 32px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 .pane thead th button:hover {
   color: var(--ink);
@@ -351,12 +386,25 @@
 .pane table :is(th, td):last-child {
   padding-inline-end: 0;
 }
-.pane .wide {
-  width: 44%;
+/* The name takes what the other columns leave, and stays in place when they have to be moved sideways. */
+.meetings :is(td, th:not(.wide)) {
+  width: 1%;
 }
-.pane tbody tr:hover,
-.pane tr[data-picked] {
-  background: color-mix(in srgb, var(--coral) 17%, transparent);
+.meetings th.wide {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  background: var(--pane);
+}
+.meetings thead th.wide {
+  z-index: 3;
+}
+.meetings .strip {
+  min-width: 170px;
+}
+.pane tbody tr:hover :is(th, td),
+.pane tr[data-picked] :is(th, td) {
+  background: color-mix(in srgb, var(--coral) 17%, var(--pane));
 }
 .pane tr[data-picked] .name {
   text-decoration: underline;
@@ -402,11 +450,8 @@
   padding: 0 2px;
   text-align: end;
 }
-.pane .what {
-  width: 9em;
-}
 .pane .what select {
-  width: 100%;
+  width: 6.6em;
   padding: 0 2px;
   text-overflow: ellipsis;
 }
@@ -430,9 +475,6 @@
   }
   .meetings .name {
     font-size: 19px;
-  }
-  .meetings .what {
-    width: 7.2em;
   }
   .meetings .number.small,
   .meetings .what select {
@@ -461,6 +503,7 @@
 
 .days .wide {
   width: 52%;
+  min-width: 90px;
 }
 .days .name {
   white-space: nowrap;
@@ -636,6 +679,9 @@ button.group:hover .group-name {
   height: 38px;
   min-height: 38px;
 }
+.left .slider .number {
+  width: 4.1em;
+}
 .blocks {
   display: flex;
   flex-wrap: wrap;
@@ -734,6 +780,12 @@ button.group:hover .group-name {
 }
 .changes .back strong {
   font-size: 28px;
+}
+@container pane (max-width: 560px) {
+  .left {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
 }
 .how {
   display: grid;
@@ -852,6 +904,12 @@ input[type="checkbox"] {
 }
 
 @media (max-width: 1240px) {
+  .bar .long {
+    display: none;
+  }
+  .bar .short {
+    display: inline;
+  }
   /* The words stay for screen readers. */
   .bar .open {
     position: relative;
@@ -862,6 +920,23 @@ input[type="checkbox"] {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* A small window: what is left over grows as long as it has to, and the page scrolls. */
+@media (max-width: 1120px) {
+  .plane {
+    grid-template-rows: calc(var(--room) / 2) auto;
+  }
+  .dial-pane {
+    align-self: start;
+    height: var(--room);
+  }
+  .left-pane .scroll {
+    overflow: visible;
+  }
+  .left-pane {
+    padding-bottom: 32px;
   }
 }
 
@@ -887,8 +962,8 @@ input[type="checkbox"] {
   .left-pane {
     padding-bottom: 40px;
   }
-  .pane thead th {
-    background: var(--water);
+  .pane {
+    --pane: var(--water);
   }
 }
 
@@ -934,18 +1009,35 @@ input[type="checkbox"] {
   .band-year strong {
     font-size: 30px;
   }
+  /* As wide as their words, since a week is longer than a day in every language. */
   .kinds {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
   }
   .kinds button {
+    flex: 1 1 auto;
     min-height: 44px;
+    padding: 0 5px;
     font-size: 17px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    hyphens: manual;
   }
   .band .field {
-    --tall: 92px;
+    --tall: 80px;
   }
   .band .field-months {
     font-size: 16px;
+  }
+  /* Twelve names have no room here, their first letters do. */
+  .field-months .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .field-months .initial {
+    display: inline;
   }
   .plane {
     --room: calc(100vw - 12px);
@@ -974,8 +1066,8 @@ input[type="checkbox"] {
     display: none;
   }
   .dial-pane {
-    padding: 62px 0 12px;
-    background: linear-gradient(var(--ground) calc(62px + var(--room) / 2 - 1.5px), var(--ink) 0 calc(62px + var(--room) / 2 + 1.5px), var(--water) 0);
+    padding: 58px 0 10px;
+    background: linear-gradient(var(--ground) calc(58px + var(--room) / 2 - 1.5px), var(--ink) 0 calc(58px + var(--room) / 2 + 1.5px), var(--water) 0);
   }
   .dial-pane .dial {
     width: var(--room);
@@ -987,7 +1079,11 @@ input[type="checkbox"] {
   .corner.end {
     inset-inline-end: 4px;
   }
+  /* It stays within reach of the thumb while the dial is longer than the screen. */
   .chosen {
+    position: sticky;
+    z-index: 3;
+    bottom: calc(var(--deck) + 8px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
@@ -1019,6 +1115,7 @@ input[type="checkbox"] {
     padding-inline: 16px;
   }
   .planned {
+    --pane: var(--ground);
     margin-top: 0;
   }
   .planned .find {
@@ -1030,7 +1127,7 @@ input[type="checkbox"] {
     padding-bottom: 28px;
     background: var(--water);
   }
-  .filters-pane {
+  .pane.filters-pane {
     display: grid;
     grid-template-rows: none;
     padding-top: 18px;
@@ -1062,7 +1159,7 @@ input[type="checkbox"] {
     align-items: center;
     gap: 0 14px;
   }
-  .meetings thead th {
+  .meetings thead tr > th {
     position: static;
     width: auto;
     height: auto;
@@ -1072,7 +1169,7 @@ input[type="checkbox"] {
   .meetings thead th button {
     min-height: 44px;
   }
-  .meetings thead .what {
+  .meetings thead :is(.what, .times, .people) {
     display: none;
   }
   .meetings tbody tr {
@@ -1080,24 +1177,29 @@ input[type="checkbox"] {
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 18px;
-    padding: 8px 0 12px;
+    margin-inline: -16px;
+    padding: 8px 16px 10px;
     border-top: 1px solid var(--hair);
   }
-  .meetings tbody th,
-  .meetings tbody td {
+  .meetings tbody tr[data-picked] {
+    background: color-mix(in srgb, var(--coral) 17%, var(--pane));
+  }
+  .pane .meetings tbody tr > :is(th, td) {
+    position: static;
     display: block;
+    width: auto;
     padding: 0;
     border: 0;
+    background: none;
     font-size: 19px;
   }
-  .meetings tbody th {
+  .meetings tbody tr > th {
     flex: 1 1 100%;
   }
   .meetings tbody tr:not([data-picked]) :is(.times, .people, .cost) {
     display: none;
   }
-  .meetings tbody .what {
-    width: 10em;
+  .meetings tbody tr > .what {
     margin-inline-start: auto;
   }
   .pane .name {
@@ -1108,6 +1210,9 @@ input[type="checkbox"] {
   .meetings .number.small {
     min-height: 44px;
     font-size: 19px;
+  }
+  .meetings .what select {
+    width: 7.4em;
   }
   .pane .days {
     font-size: 17px;

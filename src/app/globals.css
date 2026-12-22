@@ -271,7 +271,8 @@ input[type="range"]::-moz-range-thumb {
 /* What a change is worth: leaning, because it has not happened. */
 .back {
   display: grid;
-  min-height: 74px;
+  align-content: start;
+  min-height: 76px;
   line-height: 1.15;
 }
 .back strong {
@@ -285,6 +286,11 @@ input[type="range"]::-moz-range-thumb {
   text-underline-offset: 0.18em;
   font-weight: 600;
   min-height: 30px;
+}
+
+/* Arabic, Urdu, Hindi and Bengali come from another typeface. Figures and Latin names stay in this one. */
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(body, h1, h2, h3, p, button, nav a, summary, select, input, textarea, label, a, dt, dd, th, td):not(#none) {
+  font-family: var(--font);
 }
 
 .sr {

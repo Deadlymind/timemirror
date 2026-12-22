@@ -67,6 +67,8 @@ export type Totals = {
   overlap: number;
   /** Minutes of meetings outside the working hours. */
   outside: number;
+  /** Meetings on days that are not worked. They are in none of the sums. */
+  elsewhere: number;
   now: Sum;
   after: Sum;
 };
@@ -86,10 +88,14 @@ export function totalsOf(days: readonly Day[], settings: Settings): Totals {
   const perDay = lengthOf(windows);
   const weekdays = new Set(settings.weekdays);
   const seen = new Set<Placed>();
-  const totals: Totals = { meetings: 0, capacity: 0, workdays: 0, daysOff: 0, overlap: 0, outside: 0, now: nothing(), after: nothing() };
+  const others = new Set<Placed>();
+  const totals: Totals = { meetings: 0, capacity: 0, workdays: 0, daysOff: 0, overlap: 0, outside: 0, elsewhere: 0, now: nothing(), after: nothing() };
   for (const day of days) {
     if (day.off && weekdays.has(weekdayOf(day.day))) totals.daysOff += 1;
-    if (!day.works) continue;
+    if (!day.works) {
+      for (const { placed } of day.entries) others.add(placed);
+      continue;
+    }
     let within = 0;
     for (const { placed, now } of day.entries) {
       seen.add(placed);
@@ -104,6 +110,7 @@ export function totalsOf(days: readonly Day[], settings: Settings): Totals {
     add(totals.after, day.after);
   }
   totals.meetings = seen.size;
+  for (const one of others) if (!seen.has(one)) totals.elsewhere += 1;
   return totals;
 }
 

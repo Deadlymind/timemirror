@@ -23,10 +23,10 @@ export const LeftMark = () => (
     <path d="M1.4 8.6h21.2M4.2 12a8 8 0 0 0 15.6 0M8.2 12a4.2 4.2 0 0 0 7.6 0" />
   </svg>
 );
-/** A meeting that stands, or one that has been folded under the line. */
-export const FoldMark = ({ gone }: { gone: boolean }) => (
+/** A meeting that stands on the line in the colour of its hour, or the free time that takes its place below. */
+export const FoldMark = ({ gone, colour }: { gone: boolean; colour: string }) => (
   <svg {...frame} className="fold-mark" aria-hidden="true">
-    {gone ? <path d="M6 14.6h12M6 18h12M6 21.4h12" strokeWidth={1.8} /> : <path d="M5 2.4h14v8.2H5z" fill="currentColor" stroke="none" />}
-    <path d="M1.4 12h21.2" strokeWidth={1.8} />
+    {gone ? <path d="M3 15h18M3 18.2h18M3 21.4h18" strokeWidth={1.5} /> : <path d="M3.9 2.9h16.2V12H3.9z" fill={colour} strokeWidth={1.8} />}
+    <path d="M3 12h18" strokeWidth={1.8} />
   </svg>
 );

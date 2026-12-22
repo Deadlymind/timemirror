@@ -62,8 +62,9 @@ describe("names on the blocks", () => {
     expect(on("Conference", 540, 780)).toMatchObject({ turned: false, lines: ["Conference"], size: 26 });
   });
   it("takes a smaller size before it cuts a word", () => {
-    expect(on("Handle committee", 930, 1020)).toMatchObject({ lines: ["Handle", "committee"], size: 23 });
-    expect(on("Daily stand-up", 630, 660)?.lines[0]).toMatch(/^Daily.*…$/);
+    expect(on("Handle committee", 930, 1020)).toMatchObject({ lines: ["Handle", "committee"], size: 26 });
+    expect(on("Daily stand-up", 630, 660)).toMatchObject({ lines: ["Daily stand-up"], size: 21 });
+    expect(on("Quarterly planning of the umbrella range", 630, 660)?.lines[0]).toMatch(/^Quarterly.*…$/);
   });
   it("leaves a block empty that has no room at all", () => {
     expect(on("Daily stand-up", 630, 635)).toBeNull();

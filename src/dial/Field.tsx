@@ -132,8 +132,11 @@ function Quarter({ part, words, chosen, cursor, onMonth, monthLabel, year }: { p
         {months.map((month) => {
           const start = dayOf(year, month, 1);
           return onMonth ? (
-            <button key={month} type="button" tabIndex={-1} title={monthLabel?.(start)} onPointerDown={(event) => event.stopPropagation()} onClick={() => onMonth(start)}>
-              {words.month(month, "short")}
+            <button key={month} type="button" tabIndex={-1} translate="no" title={monthLabel?.(start)} onPointerDown={(event) => event.stopPropagation()} onClick={() => onMonth(start)}>
+              <span className="long">{words.month(month, "short")}</span>
+              <span className="initial" aria-hidden="true">
+                {words.month(month, "narrow")}
+              </span>
             </button>
           ) : (
             <span key={month} translate="no">

@@ -60,6 +60,13 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
   const width = sheet.width - right - 70;
   const headline = t("Where does your time go?");
   const name = periodName(words, period, range);
+  const rows = titles
+    ? heaviest.map((one) => ({ id: one.key, name: shown(one), minutes: one.minutes, hours: one.hours }))
+    : listed.map((share) => ({ id: String(share.group), name: share.group < 0 ? t("In no group") : called(groups[share.group]) || t("Without a name"), minutes: share.minutes, hours: share.hours }));
+  const step = Math.min(62, 340 / Math.max(1, rows.length));
+  const rowAt = (index: number) => 590 + index * step;
+  // The rows add up to more than the figure above them as soon as something lies outside the working hours.
+  const note = totals.outside > 0 ? t("Whole meetings, {time} of them outside working hours", { time: words.duration(totals.outside) }) : "";
 
   const figure = (y: number, value: string, label: string, heavy: number) => (
     <g>
@@ -169,8 +176,8 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
       ) : null}
 
       <g>
-        {(titles ? heaviest.map((one) => ({ id: one.key, name: shown(one), minutes: one.minutes, hours: one.hours })) : listed.map((share) => ({ id: String(share.group), name: share.group < 0 ? t("In no group") : called(groups[share.group]) || t("Without a name"), minutes: share.minutes, hours: share.hours }))).map(({ id, name: title, minutes, hours }, index, list) => {
-          const y = 590 + index * Math.min(62, 340 / Math.max(1, list.length));
+        {rows.map(({ id, name: title, minutes, hours }, index) => {
+          const y = rowAt(index);
           const longest = titles ? Math.max(1, ...heaviest.map((one) => one.minutes)) : top;
           let x = right;
           return (
@@ -197,6 +204,11 @@ export function Sheet({ words, findings, period, titles }: { words: Words; findi
           );
         })}
       </g>
+      {rows.length ? (
+        <text x={right} y={rowAt(rows.length - 1) + 56} style={text(fitted(note, width, 23), 400, muted)}>
+          {note}
+        </text>
+      ) : null}
       {cost > 0 ? (
         <text x={right} y={988} style={text(27, 600)}>
           {t("{amount} at {rate} an hour", { amount: words.money(cost, currency), rate: words.money(rate, currency) })}

@@ -81,6 +81,7 @@ test.describe("home", () => {
     await expect(status).not.toContainText("a year come back");
     await expect(names.getByRole("button", { name: "Daily stand-up" })).toHaveAttribute("aria-pressed", "false");
 
+    await page.locator(".hero .dial").evaluate((one) => one.scrollIntoView({ block: "center", behavior: "instant" }));
     const block = page.locator('.hero [data-series="client call"] .dial-block').first();
     const box = await block.boundingBox();
     const dial = await page.locator(".hero .dial").boundingBox();
@@ -133,7 +134,7 @@ test.describe("home", () => {
     await field(page).setInputFiles(file("kites.ics", kites));
     await expect(page).toHaveURL(/\/editor\/$/);
     await expect(page.getByText("Opened Kites")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Wind council" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Wind council", exact: true })).toBeVisible();
   });
 });
 
@@ -168,10 +169,10 @@ test.describe("editor", () => {
     await settle(page);
     const blocks = page.getByRole("group", { name: "Blocks that still fit" });
     await expect(blocks.getByRole("button")).toHaveText([/^\d+ × 1\sh$/, /^\d+ × 1\.5\sh$/, /^\d+ × 2\sh$/]);
-    await expect(page.locator(".left-pane header p")).toContainText("in 12 pieces");
+    await expect(page.locator(".left-pane > header > p")).toContainText("in 12 pieces");
     await blocks.getByRole("button").nth(2).click();
     await expect(page.getByRole("spinbutton", { name: "One piece has at least" })).toHaveValue("120");
-    await expect(page.locator(".left-pane header p")).not.toContainText("in 12 pieces");
+    await expect(page.locator(".left-pane > header > p")).not.toContainText("in 12 pieces");
     await page.locator(".breakers button").first().click();
     await expect(page.locator(".changes li")).toHaveCount(1);
     await settle(page, 300);
@@ -205,6 +206,9 @@ test.describe("editor", () => {
     await expect(label).toContainText("Week 13");
     await page.getByRole("button", { name: "Day", exact: true }).click();
     await expect(label).toContainText("Tuesday");
+    // A single day is a diary: in order, with the time each meeting starts.
+    await expect(page.locator(".meetings thead")).toContainText("Starts");
+    await expect(page.locator(".meetings tbody tr").first()).toContainText("06:45");
     await settle(page, 300);
     await shoot(page, "editor-day");
     await page.getByRole("tab", { name: "Days" }).click();
@@ -281,7 +285,7 @@ test.describe("editor", () => {
     await settle(page);
     await open(page, file("kites.ics", kites));
     await expect(page.getByText("Opened Kites")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Wind council" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Wind council", exact: true })).toBeVisible();
     await expect(page.locator(".calendars-button")).toContainText("Kites");
     await settle(page, 300);
     await shoot(page, "editor-own");
@@ -302,9 +306,9 @@ test.describe("editor", () => {
     await page.keyboard.press("Home");
     await page.keyboard.press("ArrowUp");
     await expect(page.locator(".corner.start")).toContainText("Week 2");
-    await expect(page.getByRole("button", { name: "Secret prototype" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Secret prototype", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Hide titles" }).click();
-    await expect(page.getByRole("button", { name: "Secret prototype" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Secret prototype", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Meeting 1", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Hide titles" }).click();
 
@@ -364,7 +368,7 @@ test.describe("editor", () => {
     await page.locator(".hours-button").click();
     const sheet = page.getByRole("dialog", { name: "Working hours" });
     await sheet.getByLabel("Start").selectOption("360");
-    await sheet.getByRole("button", { name: "Saturday" }).click();
+    await sheet.getByRole("button", { name: "Sat" }).click();
     await shoot(page, "editor-hours");
     await page.keyboard.press("Escape");
     await expect(page.locator(".hours-button")).toContainText("06:00–17:00");
@@ -394,6 +398,11 @@ test.describe("on a phone", () => {
       expect(await accessible(page), name).toEqual([]);
       await shoot(page, picture);
     }
+    await deck.getByRole("button", { name: "Dial" }).tap();
+    await page.getByRole("button", { name: "Day", exact: true }).tap();
+    await settle(page, 300);
+    await shoot(page, "phone-day");
+    await page.getByRole("button", { name: "Week", exact: true }).tap();
     await deck.getByRole("button", { name: "Planned" }).tap();
     await page.getByRole("tab", { name: "Groups" }).tap();
     await shoot(page, "phone-groups");

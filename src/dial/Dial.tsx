@@ -307,7 +307,7 @@ function Rings({ days, open, settings, picked, matches, out, fold, titleOf, onHo
   );
 }
 
-/** A title on its block, once for a dial with room and once for a small one. */
+/** A title on its block, set once for each size of dial. The style sheet shows the one that fits. */
 function Name({ title, span, ring, sweep }: { title: string; span: readonly [number, number]; ring: Ring; sweep: Sweep }) {
   const id = useId();
   const [inner, outer] = ring;
@@ -315,7 +315,7 @@ function Name({ title, span, ring, sweep }: { title: string; span: readonly [num
   const middle = (a + b) / 2;
   // Before noon a turned title reads inwards, after noon outwards, so it never stands on its head.
   const early = middle < 90;
-  return (["roomy", "tight"] as const).map((room) => {
+  return (["roomy", "tight", "tiny"] as const).map((room) => {
     const placed = place(title, [a, b], ring, room);
     if (!placed) return null;
     const { size: letters, step, turned, lines } = placed;
@@ -392,7 +392,8 @@ function Marks({ words, settings, days, habits, open, width, length }: Pick<Dial
       {now ? (
         <>
           <path d={hand(radius.rim - 3, radius.rimEnd + 3)} className="dial-now edge" />
-          <path d={hand(radius.rim - 2, radius.rimEnd + 2)} className="dial-now" />
+          <path d={hand(radius.rim - 2, radius.rimEnd + 8)} className="dial-now" />
+          <circle r={7} transform={`translate(${point(radius.rimEnd + 9, sweep(now.minute))})`} className="dial-now head" />
           {today >= 0 ? <path d={hand(...ringOf(today, count, open))} className="dial-now" /> : null}
         </>
       ) : null}

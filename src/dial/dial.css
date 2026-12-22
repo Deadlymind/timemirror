@@ -140,8 +140,12 @@
   stroke-width: 4;
 }
 .dial-now.edge {
-  stroke: #1f1b3a;
-  stroke-width: 11;
+  stroke: #15183f;
+  stroke-width: 10;
+}
+.dial-now.head {
+  fill: #ffffff;
+  stroke: none;
 }
 .dial .dial-hour {
   fill: #1f1b3a;
@@ -154,7 +158,7 @@
 .dial .dial-day .under {
   font-weight: 350;
 }
-.dial .tight {
+.dial :is(.tight, .tiny) {
   display: none;
 }
 
@@ -205,11 +209,11 @@
   color: #b9b4d6;
 }
 .dial-centre > :first-child .says {
-  max-width: 21cqw;
+  max-width: 24cqw;
   margin-bottom: 1.1cqw;
 }
 .dial-centre > :last-child .says {
-  max-width: 21cqw;
+  max-width: 24cqw;
   margin-top: 1.4cqw;
 }
 
@@ -246,10 +250,36 @@
     stroke-width: 3.4;
   }
   .dial-centre .figure {
-    font-size: 10cqw;
+    font-size: 9.6cqw;
   }
   .dial-centre .says {
-    font-size: 12.5px;
+    font-size: 13px;
+  }
+}
+@container (max-width: 430px) {
+  .dial .dial-name.tight {
+    display: none;
+  }
+  .dial .tiny {
+    display: inline;
+  }
+  .dial-now {
+    stroke-width: 6;
+  }
+  .dial-now.edge {
+    stroke-width: 15;
+  }
+  .dial-now.head {
+    r: 10px;
+  }
+  .dial-centre .figure {
+    font-size: 8.9cqw;
+  }
+  .dial-centre .says,
+  .dial-centre > :is(:first-child, :last-child) .says {
+    max-width: 27cqw;
+    margin-block: 0.7cqw;
+    font-size: 3.35cqw;
   }
 }
 
@@ -340,6 +370,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: start;
+}
+.field-months .initial {
+  display: none;
 }
 .field-chosen,
 .field-cursor {

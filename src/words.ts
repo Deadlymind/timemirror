@@ -25,7 +25,7 @@ export type Words = {
   /** 09:30. The end of a day stays 24:00. */
   time: (minutes: number) => string;
   weekday: (index: number, length?: Length) => string;
-  month: (index: number, length?: Exclude<Length, "narrow">) => string;
+  month: (index: number, length?: Length) => string;
   monthYear: (day: number) => string;
   /** Monday 16 March */
   day: (day: number, length?: Exclude<Length, "narrow">) => string;
@@ -52,7 +52,7 @@ function english(): Words {
     return `${sign}${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${rest && Number(rest) ? `.${rest.replace(/0+$/, "")}` : ""}`;
   };
   const hours: Words["hours"] = (minutes) => ({ value: number(hour(minutes), step(minutes)), unit: "h" });
-  const month: Words["month"] = (index, length = "long") => (length === "long" ? months[index] : months[index].slice(0, 3));
+  const month: Words["month"] = (index, length = "long") => (length === "long" ? months[index] : months[index].slice(0, length === "short" ? 3 : 1));
   const weekday: Words["weekday"] = (index, length = "long") => (length === "long" ? weekdays[index] : weekdays[index].slice(0, length === "short" ? 3 : 1));
   const date = (day: number) => dateOf(day).getUTCDate();
   return {
@@ -103,7 +103,7 @@ function other(lang: string): Words {
   };
   const names = {
     weekday: { long: date({ weekday: "long" }), short: date({ weekday: "short" }), narrow: date({ weekday: "narrow" }) },
-    month: { long: date({ month: "long" }), short: date({ month: "short" }) },
+    month: { long: date({ month: "long" }), short: date({ month: "short" }), narrow: date({ month: "narrow" }) },
     day: { long: date({ weekday: "long", day: "numeric", month: "long" }), short: date({ weekday: "short", day: "numeric", month: "short" }) },
   };
   const monthYear = date({ month: "long", year: "numeric" });

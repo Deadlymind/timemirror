@@ -130,10 +130,9 @@ export function Hours({ words, settings, daysOff, rate, currency, onSettings, on
                 type="button"
                 translate="no"
                 aria-pressed={on}
-                aria-label={words.weekday(weekday)}
                 // One day has to stay, or there is nothing to measure.
                 disabled={on && weekdays.length === 1}
-                title={on && weekdays.length === 1 ? t("One working day has to stay.") : undefined}
+                title={on && weekdays.length === 1 ? t("One working day has to stay.") : words.weekday(weekday)}
                 onClick={() => onSettings({ weekdays: on ? weekdays.filter((one) => one !== weekday) : [...weekdays, weekday].sort((a, b) => a - b) })}
               >
                 {words.weekday(weekday, "short")}

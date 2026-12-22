@@ -4,6 +4,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Dial, type Hover } from "@/dial/Dial";
+import { sky } from "@/dial/sky";
 import { t } from "@/i18n";
 import { totalsOf } from "@/time/analyse";
 import { isoDate, type Range, rangeOf, step, weekdayOf, weekOf } from "@/time/clock";
@@ -16,6 +17,8 @@ import { sampleRange, sampleSeries, useSample } from "./use-sample";
 /** Meetings one could do without. The one with Robin stays. */
 const offered = sampleSeries.filter(({ title }) => !/one-to-one|interview/i.test(title)).slice(0, 7);
 const most = offered[0].minutes;
+/** The colour of the hour in which a meeting usually falls. */
+const colourOf = (hours: readonly number[]) => sky[hours.indexOf(Math.max(...hours))];
 
 export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string>; onFold: (key: string, out: boolean) => void; onReset: () => void; onOpen: () => void }) {
   const words = wordsIn(useLocale());
@@ -120,7 +123,25 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
           </a>
         </div>
         <fieldset className="outs">
-          <legend>Which of these meetings could go?</legend>
+          <legend className="sr">Which of these meetings could go?</legend>
+          {/* The question turns into the answer, in the same place. */}
+          <p className="back" role="status" translate="no" data-changed={changed ? "" : undefined}>
+            {changed ? (
+              <>
+                <strong>{t("{hours} a year come back", { hours: words.hoursText(back) })}</strong>{" "}
+                <span>
+                  {t("and {hours} more stay in one piece.", { hours: words.hoursText(more) })}{" "}
+                  <button type="button" onClick={onReset}>
+                    {t("Put everything back")}
+                  </button>
+                </span>
+              </>
+            ) : (
+              <>
+                <strong>{t("Which of these could go?")}</strong> <span>{t("Take one out and see how many hours of the year come back.")}</span>
+              </>
+            )}
+          </p>
           {offered.map((one) => {
             const gone = out.has(one.key);
             return (
@@ -133,7 +154,7 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
                 onPointerEnter={(event) => event.pointerType === "mouse" && setPicked(one.key)}
                 onPointerLeave={() => setPicked(null)}
               >
-                <FoldMark gone={gone} />
+                <FoldMark gone={gone} colour={colourOf(one.hours)} />
                 <span translate="no" style={{ fontWeight: gone ? 300 : weight(one.minutes / most) }}>
                   {shown(one)}
                 </span>
@@ -141,21 +162,6 @@ export function Hero({ out, onFold, onReset, onOpen }: { out: ReadonlySet<string
             );
           })}
         </fieldset>
-        <p className="back" role="status" translate="no">
-          {changed ? (
-            <>
-              <strong>{t("{hours} a year come back", { hours: words.hoursText(back) })}</strong>{" "}
-              <span>
-                {t("and {hours} more stay in one piece.", { hours: words.hoursText(more) })}{" "}
-                <button type="button" onClick={onReset}>
-                  {t("Put everything back")}
-                </button>
-              </span>
-            </>
-          ) : (
-            <span>{t("Take one out and see how many hours of the year come back.")}</span>
-          )}
-        </p>
       </div>
     </section>
   );

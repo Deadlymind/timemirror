@@ -21,7 +21,7 @@ export function Weeks({ words, weeks, range, onWeek }: WeeksProps) {
   const share = (count: number) => `${(count / weeks.length) * 100}%`;
   return (
     <figure className="weeks">
-      <figcaption>Week by week: meetings above, free pieces below</figcaption>
+      <figcaption>Week by week</figcaption>
       <div className="weeks-box" dir="ltr">
         {/* The year at the top does the same with the keys; this is a shortcut for the hand. */}
         <svg
