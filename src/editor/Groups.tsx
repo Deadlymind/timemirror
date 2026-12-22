@@ -21,7 +21,7 @@ type GroupsProps = {
   series: readonly Series[];
   groupOf: (placed: Placed) => number;
   calendars: readonly Calendar[];
-  /** Weeks in the period, to hold the hours against the budget. */
+  /** Weeks in the period, to hold the hours against the budget. A single day says nothing about a week. */
   weeks: number;
   onGroups: (groups: readonly Group[], label?: string) => void;
 };
@@ -54,8 +54,7 @@ export function Groups({ words, groups, shares, series, groupOf, calendars, week
         {groups.map((group, index) => {
           const share = shares[index];
           const minutes = share?.minutes ?? 0;
-          const perWeek = minutes / Math.max(1, weeks);
-          const over = group.budget > 0 ? perWeek - group.budget : 0;
+          const over = Math.round(minutes / weeks - group.budget);
           const name = called(group);
           return (
             <li key={group.id} data-open={open === group.id ? "" : undefined}>
@@ -70,13 +69,13 @@ export function Groups({ words, groups, shares, series, groupOf, calendars, week
                   {words.percent(whole ? minutes / whole : 0)}
                 </span>
                 <Strip hours={share?.hours ?? []} of={most} />
-                {group.budget > 0 ? (
-                  <span className="group-budget" data-over={Math.round(over) > 0 ? "" : undefined} translate="no">
-                    {Math.round(over) === 0
+                {group.budget > 0 && weeks >= 1 ? (
+                  <span className="group-budget" data-over={over > 0 ? "" : undefined} translate="no">
+                    {over === 0
                       ? t("Exactly the budget")
                       : over > 0
-                        ? t("{hours} a week over the budget", { hours: words.duration(Math.round(over)) })
-                        : t("{hours} a week under the budget", { hours: words.duration(Math.round(-over)) })}
+                        ? t("{hours} a week over the budget", { hours: words.duration(over) })
+                        : t("{hours} a week under the budget", { hours: words.duration(-over) })}
                   </span>
                 ) : null}
               </button>

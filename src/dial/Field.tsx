@@ -111,8 +111,7 @@ function Quarter({ part, words, chosen, cursor, onMonth, monthLabel, year }: { p
   const shapes = useMemo(() => columns(days), [days]);
   const count = days.length;
   const until = from + count;
-  const place = (a: number, b: number): CSSProperties => ({ left: `${((a - from) / count) * 100}%`, width: `${((b - a) / count) * 100}%` });
-  const marked = chosen && chosen[0] < until && chosen[1] > from ? ([Math.max(chosen[0], from), Math.min(chosen[1], until)] as const) : null;
+  const share = (days: number) => `${(Math.max(0, days) / count) * 100}%`;
   return (
     <div className="field-part" data-from={from} data-days={count}>
       <svg viewBox={`0 ${-room.above} ${count} ${room.above + room.below}`} preserveAspectRatio="none" aria-hidden="true">
@@ -126,7 +125,10 @@ function Quarter({ part, words, chosen, cursor, onMonth, monthLabel, year }: { p
         </g>
         <path className="field-line" d={`M0 0H${count}`} />
       </svg>
-      {marked ? <span className="field-chosen" style={place(...marked)} /> : null}
+      {/* A period that goes on in the next quarter stays open at that side. */}
+      {chosen && chosen[0] < until && chosen[1] > from ? (
+        <span className="field-chosen" data-before={chosen[0] < from ? "" : undefined} data-after={chosen[1] > until ? "" : undefined} style={{ left: share(chosen[0] - from), right: share(until - chosen[1]) }} />
+      ) : null}
       {cursor !== null && cursor >= from && cursor < until ? <span className="field-cursor" style={{ left: `${((cursor - from + 0.5) / count) * 100}%` }} /> : null}
       <div className="field-months" style={{ gridTemplateColumns: months.map((month) => `${dayOf(year, month + 1, 1) - dayOf(year, month, 1)}fr`).join(" ") }}>
         {months.map((month) => {

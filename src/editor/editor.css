@@ -547,10 +547,10 @@
       min-width: 100px;
     }
     .meetings .what select {
-      width: 5.2em;
+      width: 5em;
     }
     .meetings .number.small {
-      width: 2.5em;
+      width: 2.3em;
     }
   }
 }
@@ -766,10 +766,10 @@ button.group:hover .group-name {
 .blocks button {
   flex: 1 1 auto;
   min-height: 38px;
-  padding: 0 10px;
+  padding: 0 5px;
   border: 1.5px solid var(--edge);
   border-radius: 4px;
-  font-size: 19px;
+  font-size: 18px;
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1005,7 +1005,7 @@ input[type="checkbox"] {
 /* A small window: what is left over grows as long as it has to, and the page scrolls. */
 @media (max-width: 1120px) {
   .plane {
-    grid-template-columns: min(var(--room), 42vw) minmax(0, 1fr);
+    grid-template-columns: min(var(--room), 41vw) minmax(0, 1fr);
     grid-template-rows: calc(var(--room) / 2) auto;
   }
   .dial-pane {

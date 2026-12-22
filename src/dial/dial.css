@@ -391,6 +391,14 @@
   min-width: 5px;
   margin-inline: -2px;
 }
+.field-chosen[data-before] {
+  margin-left: 0;
+  border-left: 0;
+}
+.field-chosen[data-after] {
+  margin-right: 0;
+  border-right: 0;
+}
 .field-cursor {
   border-left: 1.5px solid #f1eefa;
 }

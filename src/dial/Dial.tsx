@@ -371,8 +371,10 @@ function Habits({ habits, settings }: { habits: readonly Habit[]; settings: Sett
 function Marks({ words, settings, days, habits, open, width, length }: Pick<DialProps, "words" | "settings" | "days" | "habits"> & { open: number; width: number; length: number }) {
   const sweep = sweepOf(settings);
   const count = habits?.length ?? days.length;
-  const half = Math.min(30, (width / length) * 180);
-  const frame = block(radius.rays - 9, radius.raysEnd + 4, 90 - half, 90 + half);
+  const half = (width / length) * 180;
+  const around = (r: number) => `M${-r} 0A${r} ${r} 0 1 1 ${r} 0A${r} ${r} 0 1 1 ${-r} 0Z`;
+  const edges = [radius.rays - 9, radius.raysEnd + 4] as const;
+  const frame = width < length ? block(...edges, 90 - half, 90 + half) : edges.map(around).join("");
   const now = useNow();
   const today = now && !habits ? days.findIndex(({ day }) => day === now.day) : -1;
   const hand = (from: number, until: number) => (now ? `M${point(from, sweep(now.minute))}L${point(until, sweep(now.minute))}` : "");

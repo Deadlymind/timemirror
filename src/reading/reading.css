@@ -242,6 +242,7 @@
   display: grid;
   align-content: start;
   gap: 4px;
+  max-width: 38em;
 }
 .answers .across dd {
   display: grid;

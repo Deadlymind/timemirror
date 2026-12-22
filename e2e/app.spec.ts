@@ -241,6 +241,8 @@ test.describe("editor", () => {
     await expect(label).toContainText("2026");
     await settle(page, 300);
     await shoot(page, "editor-year");
+    // The largest counts still stand side by side.
+    expect(new Set(await page.locator(".blocks button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top))).size).toBe(1);
     const year = page.getByRole("slider", { name: "Day of the year" });
     await year.focus();
     await page.keyboard.press("ArrowRight");
