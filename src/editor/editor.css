@@ -544,10 +544,10 @@
       display: none;
     }
     .meetings .strip {
-      min-width: 125px;
+      min-width: 112px;
     }
     .meetings .what select {
-      width: 5.4em;
+      width: 5.2em;
     }
     .meetings .number.small {
       width: 2.5em;
@@ -1005,7 +1005,7 @@ input[type="checkbox"] {
 /* A small window: what is left over grows as long as it has to, and the page scrolls. */
 @media (max-width: 1120px) {
   .plane {
-    grid-template-columns: min(var(--room), 44vw) minmax(0, 1fr);
+    grid-template-columns: min(var(--room), 42vw) minmax(0, 1fr);
     grid-template-rows: calc(var(--room) / 2) auto;
   }
   .dial-pane {
@@ -1135,6 +1135,13 @@ input[type="checkbox"] {
   }
   .bar .find {
     flex: 1 1 110px;
+  }
+  .bar .find svg {
+    display: none;
+  }
+  .bar .find input,
+  [dir="rtl"] .bar .find input {
+    padding-inline: 4px;
   }
   .bar .btn {
     padding-inline: 12px;

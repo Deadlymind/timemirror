@@ -202,6 +202,23 @@ test.describe("editor", () => {
     await page.getByRole("button", { name: "Week", exact: true }).click();
     await settle(page, 300);
     await shoot(page, "editor-low");
+    // A tablet on its side has less room, and still shows what everything costs.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await settle(page, 200);
+    expect(await list.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    await page.getByRole("button", { name: "Day", exact: true }).click();
+    await settle(page, 200);
+    expect(await list.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+  });
+
+  test("shows the button without scrolling, whatever the size of the window", async ({ page }) => {
+    for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [360, 740]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await settle(page, 100);
+      const button = await page.getByRole("button", { name: "Open your calendar" }).first().boundingBox();
+      expect(button && button.y + button.height, `${width} by ${height}`).toBeLessThanOrEqual(height);
+    }
   });
 
   test("moves through the year, month, week and day", async ({ page }) => {

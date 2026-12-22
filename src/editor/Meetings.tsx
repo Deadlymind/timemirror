@@ -53,11 +53,11 @@ export function Meetings({ words, series, matches, starts, whatIf, heads, rate, 
   }, [series, matches, starts, by, turned, heads, titleOf]);
   const most = Math.max(1, ...series.map(({ minutes }) => minutes));
 
-  const head = (column: By, text: string, className: string) => {
+  const head = (column: By, text: string, className: string, title?: string) => {
     const up = rises(column) !== turned;
     return (
       <th scope="col" className={className} aria-sort={by === column ? (up ? "ascending" : "descending") : undefined}>
-        <button type="button" onClick={() => setChosen({ by: column, turned: by === column && !turned })}>
+        <button type="button" title={title} onClick={() => setChosen({ by: column, turned: by === column && !turned })}>
           <span>{text}</span>
           {by !== column ? null : up ? <ArrowUp size={15} strokeWidth={2.4} aria-hidden="true" /> : <ArrowDown size={15} strokeWidth={2.4} aria-hidden="true" />}
         </button>
@@ -77,7 +77,7 @@ export function Meetings({ words, series, matches, starts, whatIf, heads, rate, 
             {head("name", "Meeting", "wide")}
             {starts ? head("start", "Starts", "figure") : null}
             {head("minutes", "Hours", "figure")}
-            {head("breaks", "Breaks up", "figure")}
+            {head("breaks", "Breaks up", "figure", "The hours that would come back in one piece if the meeting did not exist: its own time, and the gaps around it that are too short to use.")}
             <th scope="col" className="what">
               What if
             </th>

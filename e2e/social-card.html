@@ -10,9 +10,14 @@
   .card-dial {
     position: absolute;
     top: 21px;
-    inset-inline-end: -84px;
+    right: -84px;
     width: 718px;
     height: 718px;
+  }
+  /* A clock is never mirrored, so its place has to be named by hand. */
+  [dir="rtl"] .card-dial {
+    right: auto;
+    left: -84px;
   }
   .card-dial text {
     fill: #1f1b3a;
@@ -41,7 +46,7 @@
     position: absolute;
     inset-inline-start: 56px;
     display: grid;
-    align-content: end;
+    align-content: safe end;
     width: 500px;
     font-size: 62px;
     font-weight: 800;
@@ -63,8 +68,13 @@
     text-box: trim-both cap alphabetic;
   }
   html[lang="en"] :is(.card-text, .card-mirror div) {
+    width: 431px;
     font-size: 80px;
     line-height: 0.92;
+  }
+  html:is([lang="ru"], [lang="uk"]) :is(.card-text, .card-mirror div) {
+    font-size: 46px;
+    line-height: 1.06;
   }
   html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) :is(.card-text, .card-mirror div) {
     font-size: 56px;

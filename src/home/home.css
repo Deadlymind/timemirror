@@ -324,7 +324,6 @@ button[aria-pressed="true"] .pier-name {
   font-size: min(340px, 100cqi / var(--ems));
   font-weight: 900;
   line-height: 0.86;
-  letter-spacing: -0.012em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -420,8 +419,10 @@ button[aria-pressed="true"] .pier-name {
 
 /* ---- Tablet and phone: the dial below the question ---- */
 @media (max-width: 900px) {
+  /* The dial leaves room for the button below it on the first screen. */
   .hero {
-    --dial: min(calc(100vw - 14px), 720px);
+    --else: 366px;
+    --dial: min(100vw - 14px, 720px, max(420px, 100svh - var(--else)));
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto calc(var(--dial) / 2) auto;
     padding-bottom: 36px;
@@ -446,10 +447,13 @@ button[aria-pressed="true"] .pier-name {
     grid-area: 1 / 1;
     margin: 0;
     padding: 6px 0 16px;
-    font-size: clamp(50px, 15.6vw, 120px);
+    font-size: 9.3vw;
+  }
+  html:not([lang="en"]) .hero {
+    --else: 430px;
   }
   html:not([lang="en"]) .hero h1 {
-    font-size: clamp(42px, 11.4vw, 96px);
+    font-size: 8.2vw;
   }
   .hero-dial {
     grid-area: 2 / 1 / 4 / 2;
@@ -494,6 +498,17 @@ button[aria-pressed="true"] .pier-name {
 }
 
 @media (max-width: 720px) {
+  .hero,
+  html:not([lang="en"]) .hero {
+    --else: 416px;
+    --dial: min(100vw - 14px, max(326px, 100svh - var(--else)));
+  }
+  .hero h1 {
+    font-size: 15.6vw;
+  }
+  html:not([lang="en"]) .hero h1 {
+    font-size: 11.4vw;
+  }
   .outs {
     display: grid;
     grid-template-columns: auto auto;

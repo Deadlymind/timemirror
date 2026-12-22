@@ -7,10 +7,12 @@ export const metadata = {
 export default function NotFound() {
   return (
     <Article title="Page not found">
-      <p>Nothing is planned at this address.</p>
-      <a className="btn primary" href="/">
-        Home
-      </a>
+      <section>
+        <p>Nothing is planned at this address.</p>
+        <a className="btn primary" href="/">
+          Home
+        </a>
+      </section>
     </Article>
   );
 }

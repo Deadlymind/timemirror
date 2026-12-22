@@ -171,6 +171,10 @@
   color: #f1eefa;
   line-height: 1;
 }
+/* The clock stands still, what is written in it does not. */
+[dir="rtl"] .dial .dial-centre {
+  direction: rtl;
+}
 .dial-centre > * {
   display: flex;
   flex-direction: column;
