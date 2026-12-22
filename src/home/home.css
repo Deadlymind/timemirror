@@ -1,0 +1,582 @@
+/* ---- The first screen: a horizon through the page, the dial on it ---- */
+.hero {
+  --dial: min(56vw, calc(100svh - var(--head) - 26px), 940px);
+  --rise: calc(var(--dial) / 2 + 4px);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--dial);
+  grid-template-rows: var(--rise) auto;
+  padding: 0 var(--gutter) 22px;
+  background: linear-gradient(var(--ground) var(--rise), var(--water) 0);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--rise) - 1.5px);
+  height: 3px;
+  background: var(--ink);
+}
+.hero h1 {
+  grid-area: 1 / 1;
+  align-self: end;
+  /* The circle gives way at the top, so the first line may be longer. */
+  margin-inline-end: calc(var(--dial) * -0.09);
+  padding-bottom: 0.17em;
+  font-size: clamp(56px, 8.9vw, 152px);
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+html:not([lang="en"]) .hero h1 {
+  margin-inline-end: 0;
+  font-size: clamp(44px, 7.2vw, 124px);
+  line-height: 0.95;
+  hyphens: manual;
+}
+.hero-dial {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+  margin-top: 4px;
+}
+.hero-week {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  text-align: end;
+  line-height: 1.15;
+}
+.hero-week p {
+  display: grid;
+  font-size: 18px;
+}
+.hero-week strong {
+  font-size: 24px;
+  font-weight: 750;
+}
+.hero-week > span {
+  display: inline-flex;
+  margin-inline-end: -11px;
+}
+.hero-hint {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 0;
+  max-width: 8.6em;
+  text-align: end;
+  font-size: 17px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.hero-below {
+  grid-area: 2 / 1;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding-block: 22px 0;
+  padding-inline-end: clamp(20px, 3vw, 56px);
+}
+.lead {
+  max-width: 31em;
+  font-size: 21px;
+  line-height: 1.34;
+}
+.outs legend {
+  float: inline-start;
+  width: 100%;
+  margin-bottom: 2px;
+  font-weight: 650;
+}
+.outs legend + * {
+  clear: both;
+}
+.outs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  font-size: 24px;
+  line-height: 1.1;
+  text-align: start;
+}
+.fold::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid currentColor;
+  background: currentColor;
+}
+.fold[aria-pressed="true"]::before {
+  background: transparent;
+}
+.fold[aria-pressed="true"] span {
+  font-variation-settings: "slnt" -12;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.fold:hover span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
+.back {
+  display: grid;
+  min-height: 74px;
+  line-height: 1.15;
+}
+.back strong {
+  font-size: clamp(30px, 2.9vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  font-variation-settings: "slnt" -12;
+}
+.back button {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  font-weight: 600;
+  min-height: 30px;
+}
+
+/* ---- The other grounds: each section has its hour ---- */
+.year,
+.longer,
+.dearest,
+.where {
+  --bg: #15183f;
+  --under: #2b2a63;
+  --fg: #f1eefa;
+  background: var(--bg);
+  color: var(--fg);
+  padding: clamp(56px, 7vw, 104px) var(--gutter) 0;
+}
+.year h2,
+.longer h2,
+.dearest h2,
+.where h2 {
+  font-size: clamp(42px, 6vw, 96px);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+}
+
+/* Night: the year */
+.year {
+  --focus: #ffc96b;
+}
+.year-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 20px clamp(24px, 5vw, 90px);
+  align-items: end;
+}
+.year-head p {
+  max-width: 32em;
+}
+.year .field {
+  --tall: clamp(280px, 26vw, 420px);
+  margin-inline: calc(var(--gutter) * -1);
+  margin-top: 40px;
+  padding: 0 var(--gutter);
+  background: linear-gradient(var(--bg) calc(var(--tall) * 0.4898), var(--under) 0);
+}
+.year-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px clamp(24px, 4vw, 72px);
+  align-items: start;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 34px var(--gutter) clamp(48px, 5vw, 76px);
+  background: var(--under);
+}
+.year-day {
+  min-height: 5.6em;
+}
+.year-day a {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  font-weight: 600;
+}
+.year-sum {
+  display: grid;
+  gap: 6px;
+  line-height: 1.2;
+}
+.year-sum strong {
+  font-size: clamp(48px, 5vw, 80px);
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 12px;
+}
+.slider label {
+  grid-column: 1 / -1;
+  font-weight: 650;
+}
+.year .number {
+  background: transparent;
+  color: inherit;
+  border-color: #b9b4d6;
+}
+
+/* Noon: longer than it looks */
+.longer {
+  --bg: #ffe08a;
+  --under: #ffc96b;
+  --fg: #1f1b3a;
+  --focus: #8e4a86;
+}
+.dark .longer {
+  --bg: #1b1c3e;
+  --under: #26274f;
+  --fg: #ffe08a;
+  --focus: #ffc96b;
+}
+.longer-say {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 20px clamp(24px, 5vw, 90px);
+  align-items: end;
+}
+.piers {
+  --high: 300px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(8px, 1.6vw, 26px);
+  margin-inline: calc(var(--gutter) * -1);
+  margin-top: 36px;
+  padding: 0 var(--gutter) 40px;
+  background: linear-gradient(var(--bg) calc(100% - 40px - var(--high) - 1.5px), var(--fg) 0 calc(100% - 40px - var(--high) + 1.5px), var(--under) 0);
+}
+.piers li {
+  display: grid;
+}
+.piers button {
+  display: grid;
+  grid-template-rows: 1fr auto var(--high);
+  align-items: end;
+  text-align: start;
+  line-height: 1.1;
+}
+.pier-name {
+  padding-bottom: 8px;
+  font-size: 21px;
+  font-weight: 450;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+button[aria-pressed="true"] .pier-name {
+  font-weight: 800;
+}
+.pier-own,
+.pier-breaks {
+  display: block;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.pier-own {
+  height: max(calc(var(--high) * var(--own)), 30px);
+  padding: 8px 10px;
+  background: var(--fg);
+  color: var(--bg);
+}
+.pier-breaks {
+  align-self: start;
+  position: relative;
+  height: calc(var(--high) * var(--breaks));
+  background: repeating-linear-gradient(transparent 0 6px, var(--fg) 6px 8px);
+}
+.pier-breaks b {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  padding: 6px 10px 0 0;
+  background: var(--under);
+}
+.piers b {
+  font-weight: 650;
+}
+.piers button:hover .pier-name {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.longer-one {
+  min-height: 2.5em;
+  font-size: clamp(26px, 2.7vw, 40px);
+  line-height: 1.12;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* Dusk: the dearest meeting */
+.dearest {
+  --bg: #ee7e5a;
+  --fg: #1f1b3a;
+  --focus: #1f1b3a;
+  padding-bottom: 40px;
+}
+.dark .dearest {
+  --bg: #2b1c3b;
+  --fg: #f59a7c;
+  --focus: #ffc96b;
+}
+.dearest .price {
+  display: grid;
+  margin-top: 24px;
+}
+.price span {
+  font-size: clamp(26px, 2.7vw, 40px);
+  font-weight: 450;
+}
+.price strong {
+  font-size: clamp(84px, 19.5vw, 340px);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dearest-how {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 48px;
+  margin-top: clamp(28px, 4vw, 60px);
+}
+.dearest-how > p {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.dearest .number,
+.dearest .select {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.select {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 2px solid var(--edge);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+.select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.dearest figure {
+  margin-top: 30px;
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.tally svg {
+  width: 100%;
+  height: 250px;
+}
+.tally path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.dearest figcaption {
+  margin-top: 12px;
+}
+
+/* Late evening: where the file is */
+.where {
+  --bg: #8e4a86;
+  --fg: #ffffff;
+  --focus: #ffe08a;
+  padding-bottom: clamp(56px, 6vw, 92px);
+}
+.dark .where {
+  --bg: #3b2149;
+  --fg: #f1eefa;
+}
+.where dl {
+  display: grid;
+  margin-top: 44px;
+}
+.where dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 4px clamp(24px, 5vw, 90px);
+  align-items: baseline;
+  padding: 18px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 46%, transparent);
+}
+.where dt {
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1;
+}
+.where dd {
+  max-width: 38em;
+}
+.where-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 30px;
+}
+.where .btn.primary {
+  min-height: 60px;
+  padding-inline: 30px;
+  font-size: 24px;
+  background: #fff3c4;
+  border-color: #fff3c4;
+}
+
+/* ---- Tablet and phone: the dial below the question ---- */
+@media (max-width: 900px) {
+  .hero {
+    --dial: min(calc(100vw - 14px), 720px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto calc(var(--dial) / 2) auto;
+    padding-bottom: 36px;
+    background: none;
+  }
+  /* The ground changes at the middle of the dial, wherever the headline ends. */
+  .hero::before,
+  .hero::after {
+    position: relative;
+    grid-area: 3 / 1;
+    inset: auto;
+    margin-inline: calc(var(--gutter) * -1);
+  }
+  .hero::before {
+    height: auto;
+    margin-bottom: -36px;
+    background: var(--water);
+    border-top: 3px solid var(--ink);
+  }
+  .hero h1,
+  html:not([lang="en"]) .hero h1 {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 6px 0 16px;
+    font-size: clamp(50px, 15.6vw, 120px);
+  }
+  html:not([lang="en"]) .hero h1 {
+    font-size: clamp(42px, 11.4vw, 96px);
+  }
+  .hero-dial {
+    grid-area: 2 / 1 / 4 / 2;
+    width: var(--dial);
+    margin: 0 calc((100vw - var(--dial)) / 2 - var(--gutter)) 0;
+    justify-self: center;
+  }
+  .hero-week {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8px calc(var(--gutter) - 7px) 0;
+    text-align: start;
+  }
+  .hero-week > span {
+    margin-inline-end: -9px;
+  }
+  .hero-hint {
+    display: none;
+  }
+  .hero-below {
+    grid-area: 3 / 1;
+    position: relative;
+    padding: calc(var(--dial) / 2 + 74px) 0 0;
+  }
+  .year-head,
+  .longer-say {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .year-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .year-day {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .year .field {
+    --tall: 150px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    padding: 0;
+    background: none;
+  }
+  .year .field-part {
+    padding: 14px 0 4px;
+    background: linear-gradient(var(--bg) calc(14px + var(--tall) * 0.4898), var(--under) 0);
+  }
+  .year .field-months {
+    padding-inline: 6px;
+  }
+  .piers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-bottom: 32px;
+    background: none;
+  }
+  .piers button {
+    grid-template-rows: auto auto auto;
+    width: 100%;
+  }
+  .pier-name {
+    padding-bottom: 3px;
+  }
+  .pier-own,
+  .pier-breaks {
+    height: 30px;
+    padding-block: 3px;
+    white-space: nowrap;
+  }
+  .pier-own {
+    width: max(calc(100% * var(--own)), 72px);
+  }
+  .pier-breaks {
+    width: calc(100% * var(--breaks));
+    border-top: 3px solid var(--fg);
+  }
+  .pier-breaks b {
+    inset-block-end: auto;
+    inset-block-start: 3px;
+    padding: 0 8px;
+    background: var(--bg);
+  }
+  .tally {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tally svg {
+    height: 104px;
+  }
+  .where dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .where .btn.primary {
+    width: 100%;
+  }
+  .hero .row .btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,341 @@
+.dial {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.dial > * {
+  position: absolute;
+  inset: 0;
+}
+.dial svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.dial-face circle {
+  pointer-events: auto;
+  cursor: grab;
+}
+.dial[data-held] .dial-face circle {
+  cursor: grabbing;
+}
+.dial-work {
+  fill: #1f2354;
+}
+.dial-work.under {
+  fill: #343374;
+}
+.dial-track {
+  fill: none;
+  stroke: #353a75;
+  stroke-width: 1;
+}
+.dial-rim-line {
+  fill: none;
+  stroke-width: 2.4;
+  opacity: 0.72;
+}
+
+/* The year, turning */
+.dial .dial-year {
+  transform: rotate(var(--turn));
+  transition: transform 0.24s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.dial[data-held] .dial-year {
+  transition: none;
+}
+.dial-grip {
+  fill: none;
+  stroke: #0e1030;
+  stroke-width: 96;
+  opacity: 0.38;
+}
+.dial-ray {
+  fill: none;
+  stroke-width: 5.4;
+}
+.dial-stub {
+  stroke: #b9b4d6;
+  stroke-width: 2.4;
+}
+.dial text {
+  fill: #f1eefa;
+  text-anchor: middle;
+  font-size: 21px;
+  font-weight: 500;
+}
+.dial .dial-year text {
+  fill: #b9b4d6;
+  font-size: 19px;
+}
+
+/* Meetings and free pieces */
+.dial-block {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.dial-fold {
+  transform-origin: 0 0;
+  transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dial[data-held] .dial-fold {
+  transition: none;
+}
+.dial-series {
+  transition: opacity 0.14s;
+}
+.dial-series[data-faded] {
+  opacity: 0.28;
+}
+.dial-ghost {
+  fill: none;
+  stroke: #b9b4d6;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 5;
+}
+.dial-light path {
+  fill: none;
+  stroke-width: 2.6;
+}
+.dial-light .crumb {
+  stroke-width: 1.8;
+  opacity: 0.62;
+}
+.dial .dial-name text {
+  fill: #1f1b3a;
+  font-size: 19px;
+  font-weight: 650;
+  text-anchor: start;
+}
+
+/* The line, and what is written on it */
+.dial-line {
+  stroke: #fff3c4;
+  stroke-width: 3;
+}
+.dial-frame {
+  fill: none;
+  stroke: #ee7e5a;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.dial .dial-hour {
+  fill: #1f1b3a;
+  font-size: 25px;
+  font-weight: 700;
+}
+.dial .dial-hour.late {
+  fill: #fff3c4;
+}
+.dial .dial-day.quiet text {
+  fill: #b9b4d6;
+}
+.dial .dial-day .under {
+  font-weight: 350;
+}
+.dial .tight {
+  display: none;
+}
+
+/* The figures in the middle stand on the line and hang from it. */
+.dial .dial-centre {
+  inset: 34.2%;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  text-align: center;
+  color: #f1eefa;
+  line-height: 1;
+}
+.dial-centre > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.dial-centre > :first-child {
+  justify-content: flex-end;
+  padding-bottom: 0.7cqw;
+}
+.dial-centre > :last-child {
+  padding-top: 1.2cqw;
+}
+.dial-centre .figure {
+  font-size: 9.4cqw;
+  letter-spacing: -0.02em;
+  line-height: 0.82;
+}
+.dial-centre .figure small {
+  font-size: 0.46em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.dial-centre .says {
+  font-size: max(2.35cqw, 13px);
+  font-weight: 450;
+  line-height: 1.15;
+  max-width: 24cqw;
+  text-wrap: balance;
+}
+.dial-centre > :first-child .says {
+  max-width: 21cqw;
+  margin-bottom: 1.1cqw;
+}
+.dial-centre > :last-child .says {
+  max-width: 21cqw;
+  margin-top: 1.4cqw;
+}
+
+.dial .dial-wheel {
+  inset: 0.4%;
+  border-radius: 50%;
+}
+.dial-wheel:focus-visible {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 5px;
+}
+
+@container (max-width: 560px) {
+  .dial text {
+    font-size: 34px;
+  }
+  .dial .dial-year text {
+    font-size: 27px;
+  }
+  .dial .dial-hour {
+    font-size: 34px;
+  }
+  .dial .roomy {
+    display: none;
+  }
+  .dial .tight {
+    display: inline;
+  }
+  .dial .dial-name text {
+    font-size: 27px;
+  }
+  .dial-line,
+  .dial-frame {
+    stroke-width: 5;
+  }
+  .dial-light path {
+    stroke-width: 3.4;
+  }
+  .dial-centre .figure {
+    font-size: 10cqw;
+  }
+  .dial-centre .says {
+    font-size: 12.5px;
+  }
+}
+
+/* The one moment on arrival: the day passes over the dial from morning to night. */
+@property --dawn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 180deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dial[data-arrives] .dial-rings {
+    mask-image: conic-gradient(from 270deg, #000 var(--dawn), #0000 var(--dawn) calc(360deg - var(--dawn)), #000 calc(360deg - var(--dawn)));
+    animation: dawn 0.9s cubic-bezier(0.35, 0, 0.2, 1);
+  }
+  .dial[data-arrives] .dial-year {
+    animation: arrive 0.9s cubic-bezier(0.2, 0, 0.1, 1);
+  }
+}
+@keyframes dawn {
+  from {
+    --dawn: 0deg;
+  }
+}
+@keyframes arrive {
+  from {
+    transform: rotate(calc(var(--turn) + 28deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial .dial-year,
+  .dial-fold,
+  .dial-series {
+    transition: none;
+  }
+}
+
+/* The year as a field: one thin column a day, meetings above the line, free pieces below. */
+.field {
+  --above: 60%;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--quarters);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+  font-variant-numeric: tabular-nums;
+}
+.field-keys {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.field-keys:focus-visible {
+  outline: 3px solid var(--focus, currentColor);
+  outline-offset: 4px;
+}
+.field-part {
+  position: relative;
+  min-width: 0;
+}
+.field-part svg {
+  display: block;
+  width: 100%;
+  height: var(--tall, 260px);
+}
+.field-thin path {
+  fill: none;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.field-line {
+  stroke: #fff3c4;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.field-months {
+  display: grid;
+  margin-top: 6px;
+  font-size: 0.85em;
+  line-height: 1.3;
+  color: #b9b4d6;
+}
+.field-months button,
+.field-months span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+.field-chosen,
+.field-cursor {
+  position: absolute;
+  top: 0;
+  height: var(--tall, 260px);
+  pointer-events: none;
+}
+.field-chosen {
+  border: 2px solid #ee7e5a;
+  background: rgb(238 126 90 / 0.16);
+  min-width: 5px;
+  margin-inline: -2px;
+}
+.field-cursor {
+  border-left: 1.5px solid #f1eefa;
+}
