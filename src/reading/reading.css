@@ -235,16 +235,17 @@
   background: none;
 }
 .answers dd {
-  max-width: none;
+  max-width: calc(32em + 2 * var(--gutter));
   padding: 16px var(--gutter) clamp(30px, 3.4vw, 52px);
 }
 .answers dd p {
   display: grid;
   align-content: start;
   gap: 4px;
-  max-width: 38em;
+  max-width: 32em;
 }
 .answers .across dd {
+  max-width: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px clamp(20px, 2.6vw, 44px);

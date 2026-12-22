@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { archive } from "./archive";
-import { overflow, settle, shoot, sizes, standIn, untranslated, watch } from "./site";
+import { overflow, report, settle, shoot, sizes, standIn, untranslated, watch } from "./site";
 
 const event = (title: string, day: string, from: string, until: string, ...more: string[]) => ["BEGIN:VEVENT", `UID:${title}-${day}-${from}@example.com`, "DTSTAMP:20260101T000000Z", `DTSTART:${day}T${from}00Z`, `DTEND:${day}T${until}00Z`, `SUMMARY:${title}`, ...more, "END:VEVENT"].join("\r\n");
 const calendar = (name: string, ...events: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", `X-WR-CALNAME:${name}`, ...events, "END:VCALENDAR", ""].join("\r\n");
@@ -18,6 +18,24 @@ const kites = calendar(
 );
 const file = (name: string, text: string | Uint8Array, mimeType = "text/calendar") => ({ name, mimeType, buffer: Buffer.from(text) });
 
+/** Waits until the page listens: the hand of the clock is only drawn once the scripts run. */
+const waits: string[] = [];
+const ready = async (page: Page, extra?: number) => {
+  await settle(page, extra);
+  const from = Date.now();
+  await expect(page.locator(".dial-now").first()).toBeAttached();
+  waits.push(`${Date.now() - from} ms ${test.info().title}`);
+};
+test.afterAll(() => report(`waits-${test.info().workerIndex}`, waits));
+const visit = async (page: Page, path: "/" | "/editor/", extra?: number) => {
+  await page.goto(path);
+  await ready(page, extra);
+};
+/** Presses a button that asks for a file, and picks it in the dialog of the browser. */
+const choose = async (page: Page, button: Locator, ...files: ReturnType<typeof file>[]) => {
+  const [dialog] = await Promise.all([page.waitForEvent("filechooser"), button.click()]);
+  await dialog.setFiles(files);
+};
 const field = (page: Page) => page.locator('input[type="file"]').first();
 const open = async (page: Page, ...files: ReturnType<typeof file>[]) => {
   await field(page).setInputFiles(files);
@@ -46,8 +64,7 @@ const turn = async (page: Page, dial: Locator, by: number) => {
 test.describe("home", () => {
   test("turns the dial with keys, buttons and the hand", async ({ page }) => {
     const problems = watch(page);
-    await page.goto("/");
-    await settle(page);
+    await visit(page, "/");
     const dial = page.getByRole("slider", { name: "Week of the year" });
     await expect(dial).toHaveAttribute("aria-valuetext", /^Week 12, 16 to 22 March: 14\.8\sh in meetings, 21\sh left/);
     await dial.focus();
@@ -68,8 +85,7 @@ test.describe("home", () => {
   });
 
   test("takes a meeting out, by name and by dragging it under the line, and hands it to the editor", async ({ page }) => {
-    await page.goto("/");
-    await settle(page, 1200);
+    await visit(page, "/", 1200);
     const status = page.locator(".hero .back");
     const names = page.getByRole("group", { name: "Which of these meetings could go?" });
     await names.getByRole("button", { name: "Daily stand-up" }).click();
@@ -104,8 +120,7 @@ test.describe("home", () => {
   });
 
   test("puts out the free time that is too short to count", async ({ page }) => {
-    await page.goto("/");
-    await settle(page);
+    await visit(page, "/");
     const sum = page.locator(".year-sum");
     await expect(sum).toContainText("1,103");
     await page.locator(".year").getByRole("spinbutton", { name: "One piece has at least" }).fill("120");
@@ -117,8 +132,7 @@ test.describe("home", () => {
   });
 
   test("reckons what the dearest meeting costs", async ({ page }) => {
-    await page.goto("/");
-    await settle(page);
+    await visit(page, "/");
     const price = page.locator(".price");
     await expect(price).toContainText("Daily stand-up");
     await expect(price).toContainText("€48,398");
@@ -129,11 +143,28 @@ test.describe("home", () => {
   });
 
   test("opens a calendar straight from the first page", async ({ page }) => {
-    await page.goto("/");
-    await settle(page);
-    await field(page).setInputFiles(file("kites.ics", kites));
+    await visit(page, "/");
+    await choose(page, page.getByRole("button", { name: "Open your calendar" }).first(), file("kites.ics", kites));
     await expect(page).toHaveURL(/\/editor\/$/);
     await expect(page.getByText("Opened Kites")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Wind council", exact: true })).toBeVisible();
+  });
+
+  test("says so when the browser does not pass the calendar on", async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException("Refused", "SecurityError");
+      };
+    });
+    await visit(page, "/");
+    await choose(page, page.getByRole("button", { name: "Open your calendar" }).first(), file("kites.ics", kites));
+    await expect(page.getByText("The calendar could not be handed to the editor.")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/");
+    await page.getByRole("button", { name: "Open the editor" }).click();
+    await expect(page).toHaveURL(/\/editor\/$/);
+    await ready(page);
+    await expect(page.getByText("This browser does not keep your work.")).toBeVisible();
+    await open(page, file("kites.ics", kites));
     await expect(page.getByRole("button", { name: "Wind council", exact: true })).toBeVisible();
   });
 });
@@ -141,8 +172,7 @@ test.describe("home", () => {
 test.describe("editor", () => {
   test("tries out a change, undoes it and does it again", async ({ page }) => {
     const problems = watch(page);
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     const dial = page.locator(".dial-wheel");
     await expect(dial).toHaveAttribute("aria-valuetext", /14\.8\sh in meetings, 21\sh left/);
     await shoot(page, "editor-start");
@@ -165,8 +195,7 @@ test.describe("editor", () => {
 
   test("counts the blocks that still fit and gives the list the whole height", async ({ page }) => {
     await page.setViewportSize(sizes.desktop);
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     const blocks = page.getByRole("group", { name: "Blocks that still fit" });
     await expect(blocks.getByRole("button")).toHaveText([/^\d+ × 1\sh$/, /^\d+ × 1\.5\sh$/, /^\d+ × 2\sh$/]);
     await expect(page.locator(".left-pane > header > p")).toContainText("in 12 pieces");
@@ -194,8 +223,7 @@ test.describe("editor", () => {
   });
 
   test("fits the dial and every column into the window of a laptop", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     const dial = await page.locator(".dial-pane .dial").boundingBox();
     expect(dial && dial.y + dial.height).toBeLessThanOrEqual(720);
     const list = page.locator(".planned .scroll");
@@ -219,16 +247,14 @@ test.describe("editor", () => {
   test("shows the button without scrolling, whatever the size of the window", async ({ page }) => {
     for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [360, 740]] as const) {
       await page.setViewportSize({ width, height });
-      await page.goto("/");
-      await settle(page, 100);
+      await visit(page, "/", 100);
       const button = await page.getByRole("button", { name: "Open your calendar" }).first().boundingBox();
       expect(button && button.y + button.height, `${width} by ${height}`).toBeLessThanOrEqual(height);
     }
   });
 
   test("moves through the year, month, week and day", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     const label = page.locator(".corner.start");
     await page.getByRole("button", { name: "Forward" }).click();
     await expect(label).toContainText("Week 13");
@@ -261,8 +287,7 @@ test.describe("editor", () => {
   });
 
   test("sorts meetings into groups with a budget and saves their hours", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await page.getByRole("tab", { name: "Groups" }).click();
     await expect(page.locator(".group").first()).toContainText("Clients");
     await page.locator(".idea").first().click();
@@ -292,8 +317,7 @@ test.describe("editor", () => {
 
   test("saves the report as a picture, without titles", async ({ page }) => {
     const problems = watch(page);
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     const { name, bytes } = await downloaded(page, () => page.keyboard.press("ControlOrMeta+s"));
     expect(name).toBe("calendar-report 2026-03-16.png");
     expect(bytes.subarray(1, 4).toString()).toBe("PNG");
@@ -309,8 +333,7 @@ test.describe("editor", () => {
   });
 
   test("prints the report instead of the page", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
     const sheet = page.locator(".print svg.sheet");
     await expect(sheet).toHaveCount(1);
@@ -325,8 +348,7 @@ test.describe("editor", () => {
 
   test("opens calendars of its own, several at once, and finds them again", async ({ page }) => {
     const problems = watch(page);
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await open(page, file("kites.ics", kites));
     await expect(page.getByText("Opened Kites")).toBeVisible();
     await expect(page.getByRole("button", { name: "Wind council", exact: true })).toBeVisible();
@@ -368,7 +390,7 @@ test.describe("editor", () => {
     await page.getByLabel("What if: Secret prototype").selectOption("out");
     await page.waitForTimeout(1200);
     await page.reload();
-    await settle(page);
+    await ready(page);
     await expect(page.locator(".calendars-button")).toContainText("Kites, Choir");
     await expect(page.locator(".corner.start")).toContainText("Week 2");
     await expect(page.getByLabel("What if: Secret prototype")).toHaveValue("out");
@@ -376,15 +398,13 @@ test.describe("editor", () => {
     await page.goto("/privacy/");
     await page.getByRole("button", { name: "Clear saved work" }).click();
     await expect(page.getByText("The saved work is gone from this browser.")).toBeVisible();
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await expect(page.locator(".calendars-button")).toContainText("Work, Private");
     expect(problems).toEqual([]);
   });
 
   test("says what is wrong with a file", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await open(page, file("holiday.ics", "Private customer code"));
     const alert = page.getByRole("alert").filter({ hasText: "holiday.ics was not opened." });
     await expect(alert).toContainText("Choose an iCalendar (.ics) file.");
@@ -395,8 +415,7 @@ test.describe("editor", () => {
   });
 
   test("finds meetings by their title and keeps the free time honest", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await page.locator("body").press("/");
     await page.keyboard.type("stand-up");
     await expect(page.locator(".meetings tbody tr")).toHaveCount(2);
@@ -409,8 +428,7 @@ test.describe("editor", () => {
   });
 
   test("measures other working hours", async ({ page }) => {
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     await page.locator(".hours-button").click();
     const sheet = page.getByRole("dialog", { name: "Working hours" });
     await sheet.getByLabel("Start").selectOption("360");
@@ -428,8 +446,7 @@ test.describe("on a phone", () => {
 
   test("opens, changes, saves and finds the work again", async ({ page }) => {
     const problems = watch(page);
-    await page.goto("/editor/");
-    await settle(page);
+    await visit(page, "/editor/");
     const deck = page.getByRole("navigation", { name: "Panels" });
     await expect(page.locator(".dial-wheel")).toHaveAttribute("aria-valuetext", /14\.8\sh/);
     await page.locator('[data-series="daily stand-up"] .dial-block').first().tap();
@@ -463,14 +480,13 @@ test.describe("on a phone", () => {
     expect(bytes.subarray(1, 4).toString()).toBe("PNG");
     await page.waitForTimeout(900);
     await page.reload();
-    await settle(page);
+    await ready(page);
     await expect(page.locator(".dial-wheel")).toHaveAttribute("aria-valuetext", /12\.3\sh/);
     expect(problems).toEqual([]);
   });
 
   test("folds a meeting away with one tap on the first page", async ({ page }) => {
-    await page.goto("/");
-    await settle(page, 1200);
+    await visit(page, "/", 1200);
     await page.locator('.hero [data-series="design review"] .dial-block').first().tap();
     await expect(page.locator(".hero .back")).toContainText("a year come back");
     await shoot(page, "phone-home-taken-out");
@@ -479,8 +495,7 @@ test.describe("on a phone", () => {
 
 test("the workspace in the dark, with everything open", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/editor/");
-  await settle(page);
+  await visit(page, "/editor/");
   await page.getByRole("tab", { name: "Groups" }).click();
   await page.locator(".group").first().click();
   await page.getByRole("slider", { name: "End every meeting earlier by" }).focus();
@@ -586,8 +601,7 @@ test("says so when there is nothing at an address", async ({ page }) => {
 
 test("every part of the first page, one after the other", async ({ page }) => {
   await page.setViewportSize(sizes.desktop);
-  await page.goto("/");
-  await settle(page);
+  await visit(page, "/");
   for (const part of ["year", "longer", "dearest", "where"]) {
     await page.locator(`section.${part}`).scrollIntoViewIfNeeded();
     await page.locator(`section.${part}`).evaluate((section) => section.scrollIntoView({ block: "start", behavior: "instant" }));
