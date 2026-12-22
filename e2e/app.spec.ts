@@ -179,12 +179,29 @@ test.describe("editor", () => {
     await shoot(page, "editor-wide-changes");
     await page.getByRole("button", { name: "How this is calculated" }).click();
     await expect(page.getByRole("dialog", { name: "How this is calculated" })).toBeVisible();
+    await settle(page, 300);
     await shoot(page, "editor-how");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Longer list" }).click();
     await expect(page.getByRole("heading", { name: "Left over" })).toBeHidden();
     await shoot(page, "editor-tall");
     expect(await accessible(page)).toEqual([]);
+  });
+
+  test("fits the dial and every column into the window of a laptop", async ({ page }) => {
+    await page.goto("/editor/");
+    await settle(page);
+    const dial = await page.locator(".dial-pane .dial").boundingBox();
+    expect(dial && dial.y + dial.height).toBeLessThanOrEqual(720);
+    const list = page.locator(".planned .scroll");
+    expect(await list.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    await page.getByRole("button", { name: "Day", exact: true }).click();
+    await settle(page, 200);
+    expect(await list.evaluate((one) => one.scrollWidth - one.clientWidth)).toBe(0);
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await page.getByRole("button", { name: "Week", exact: true }).click();
+    await settle(page, 300);
+    await shoot(page, "editor-low");
   });
 
   test("moves through the year, month, week and day", async ({ page }) => {
@@ -235,6 +252,7 @@ test.describe("editor", () => {
     expect(await accessible(page)).toEqual([]);
 
     await page.getByRole("button", { name: "Save report" }).click();
+    await settle(page, 300);
     await shoot(page, "editor-save");
     expect(await accessible(page)).toEqual([]);
     await page.getByRole("combobox", { name: "One line for each" }).selectOption("all");
@@ -298,6 +316,7 @@ test.describe("editor", () => {
     await expect(page.locator(".calendars-button")).toContainText("Kites, Choir");
     await page.locator(".calendars-button").click();
     await expect(page.locator(".pop .calendars li")).toHaveCount(2);
+    await settle(page, 300);
     await shoot(page, "editor-calendars");
     await page.keyboard.press("Escape");
 
@@ -369,6 +388,7 @@ test.describe("editor", () => {
     const sheet = page.getByRole("dialog", { name: "Working hours" });
     await sheet.getByLabel("Start").selectOption("360");
     await sheet.getByRole("button", { name: "Sat" }).click();
+    await settle(page, 300);
     await shoot(page, "editor-hours");
     await page.keyboard.press("Escape");
     await expect(page.locator(".hours-button")).toContainText("06:00–17:00");
@@ -410,6 +430,7 @@ test.describe("on a phone", () => {
     expect(await overflow(page)).toEqual([]);
     await shoot(page, "phone-days");
     await page.getByRole("button", { name: "Save report" }).tap();
+    await settle(page, 300);
     await shoot(page, "phone-save");
     const { bytes } = await downloaded(page, () => page.getByRole("button", { name: /Save as a picture/ }).tap());
     expect(bytes.subarray(1, 4).toString()).toBe("PNG");

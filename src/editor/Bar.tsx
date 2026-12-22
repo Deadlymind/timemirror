@@ -38,7 +38,7 @@ export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, r
     .map(called)
     .join(", ");
   return (
-    <div className="bar" role="group" aria-label="Workspace">
+    <section className="bar" aria-label="Workspace">
       <button type="button" className="btn open" onClick={onOpen}>
         <FolderOpen size={20} strokeWidth={2} aria-hidden="true" />
         <span>Open calendar</span>
@@ -95,6 +95,6 @@ export function Bar({ scene, report, filter, onFilter, onHidden, onOpen, undo, r
         </button>
         <SaveMenu report={report} empty={findings.empty} />
       </span>
-    </div>
+    </section>
   );
 }

@@ -338,6 +338,12 @@ button[aria-pressed="true"] .pier-name {
   font-size: 24px;
   line-height: 1.25;
 }
+.dearest-how .row {
+  gap: 6px 12px;
+}
+.dearest-how label {
+  flex: 1 1 100%;
+}
 .dearest .number,
 .dearest .select {
   border-color: currentColor;
@@ -489,7 +495,8 @@ button[aria-pressed="true"] .pier-name {
 @media (max-width: 720px) {
   .outs {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: auto auto;
+    justify-content: start;
     gap: 2px 14px;
   }
   .outs .back {
@@ -497,7 +504,7 @@ button[aria-pressed="true"] .pier-name {
   }
   .fold {
     min-height: 46px;
-    font-size: 20px;
+    font-size: 19px;
   }
   .year .field {
     --tall: 150px;

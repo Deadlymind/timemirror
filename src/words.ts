@@ -29,8 +29,8 @@ export type Words = {
   monthYear: (day: number) => string;
   /** Monday 16 March */
   day: (day: number, length?: Exclude<Length, "narrow">) => string;
-  /** 16 to 22 March */
-  range: (range: Range) => string;
+  /** 16 to 22 March. A range over two months has short names in any case. */
+  range: (range: Range, length?: Exclude<Length, "narrow">) => string;
   year: (year: number) => string;
   money: (amount: number, currency: string) => string;
   /** A count with its noun. The number is written the way the language writes numbers. */
@@ -67,10 +67,10 @@ function english(): Words {
     month,
     monthYear: (day) => `${months[monthOf(day)]} ${dateOf(day).getUTCFullYear()}`,
     day: (day, length = "long") => `${weekday(weekdayOf(day), length)} ${date(day)} ${month(monthOf(day), length)}`,
-    range: ([from, until]) => {
+    range: ([from, until], length = "long") => {
       const last = until - 1;
-      if (last <= from) return `${date(from)} ${month(monthOf(from))}`;
-      return monthOf(from) === monthOf(last) ? `${date(from)} to ${date(last)} ${month(monthOf(last))}` : `${date(from)} ${month(monthOf(from), "short")} to ${date(last)} ${month(monthOf(last), "short")}`;
+      if (last <= from) return `${date(from)} ${month(monthOf(from), length)}`;
+      return monthOf(from) === monthOf(last) ? `${date(from)} to ${date(last)} ${month(monthOf(last), length)}` : `${date(from)} ${month(monthOf(from), "short")} to ${date(last)} ${month(monthOf(last), "short")}`;
     },
     year: String,
     money: (amount, currency) => {
@@ -107,7 +107,7 @@ function other(lang: string): Words {
     day: { long: date({ weekday: "long", day: "numeric", month: "long" }), short: date({ weekday: "short", day: "numeric", month: "short" }) },
   };
   const monthYear = date({ month: "long", year: "numeric" });
-  const span = date({ day: "numeric", month: "long" });
+  const spans = { long: date({ day: "numeric", month: "long" }), short: date({ day: "numeric", month: "short" }) };
   const money = new Map<string, Intl.NumberFormat>();
   const tight = (text: string) => text.replaceAll(" ", "\u00a0");
   return {
@@ -126,7 +126,7 @@ function other(lang: string): Words {
     month: (index, length = "long") => names.month[length].format(Date.UTC(2026, index, 1)),
     monthYear: (day) => monthYear.format(ms(day)),
     day: (day, length = "long") => names.day[length].format(ms(day)),
-    range: ([from, until]) => span.formatRange(ms(from), ms(until - 1)),
+    range: ([from, until], length = "long") => spans[monthOf(from) === monthOf(until - 1) ? length : "short"].formatRange(ms(from), ms(until - 1)),
     year: (year) => plain.format(year),
     money: (amount, currency) => {
       const digits = cents(amount);

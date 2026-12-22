@@ -71,8 +71,12 @@ export function Groups({ words, groups, shares, series, groupOf, calendars, week
                 </span>
                 <Strip hours={share?.hours ?? []} of={most} />
                 {group.budget > 0 ? (
-                  <span className="group-budget" data-over={over > 0.5 ? "" : undefined} translate="no">
-                    {over > 0.5 ? t("{hours} a week over the budget", { hours: words.duration(Math.round(over)) }) : t("{hours} a week within the budget", { hours: words.duration(Math.round(-over)) })}
+                  <span className="group-budget" data-over={Math.round(over) > 0 ? "" : undefined} translate="no">
+                    {Math.round(over) === 0
+                      ? t("Exactly the budget")
+                      : over > 0
+                        ? t("{hours} a week over the budget", { hours: words.duration(Math.round(over)) })
+                        : t("{hours} a week under the budget", { hours: words.duration(Math.round(-over)) })}
                   </span>
                 ) : null}
               </button>

@@ -183,6 +183,15 @@
     align-items: flex-start;
   }
 }
+/* On a laptop the height is worth more than the air around the links. */
+@media (min-width: 721px) and (max-height: 860px) {
+  :root {
+    --head: 56px;
+  }
+  .site-head {
+    padding-block: 4px;
+  }
+}
 @media (max-width: 380px) {
   .site-head .ld-lang {
     min-width: 40px;

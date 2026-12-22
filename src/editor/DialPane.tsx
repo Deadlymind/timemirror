@@ -32,7 +32,7 @@ export function DialPane({ scene, pointed, onDay, onPick, onOut }: DialPaneProps
     <section className="dial-pane" aria-label="The dial">
       <div className="corner start" translate="no">
         <strong>{heading}</strong>
-        <span>{typical ? t("A typical week") : words.range(range)}</span>
+        <span>{typical ? t("A typical week") : words.range(range, "short")}</span>
       </div>
       <div className="corner end">
         <button type="button" className="round" aria-label="Back" onClick={() => onDay(step(period, -1).day)}>
