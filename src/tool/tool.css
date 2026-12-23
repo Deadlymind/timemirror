@@ -1,0 +1,439 @@
+.timemirror {
+  padding-block: clamp(16px, 3vw, 32px);
+  font-size: 14px;
+  grid-template-columns: 100%;
+  overflow-wrap: anywhere;
+}
+.timemirror .stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dark .timemirror {
+  color-scheme: dark;
+}
+.timemirror .tm-head > div,
+.timemirror .tm-filters span.row,
+.timemirror h2 {
+  margin-inline-end: auto;
+}
+.timemirror h1 {
+  margin-bottom: 5px;
+  text-wrap: balance;
+}
+.timemirror [role="alert"] {
+  border-inline-start: 4px solid #cb4d46;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #cb4d46 10%, var(--panel));
+}
+.timemirror svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.timemirror .tm-filters {
+  display: grid;
+  gap: 13px;
+  padding: 16px 20px;
+}
+.timemirror .tm-filters span.row {
+  flex-wrap: nowrap;
+  color: var(--accent);
+  font-weight: 650;
+}
+.timemirror .tm-filters > .row:has(> .tm-search) {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr 1fr 1.8fr minmax(0, 1.65fr);
+  align-items: end;
+  gap: 12px;
+}
+.timemirror label {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 620;
+}
+.timemirror label:not(.row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.timemirror .tm-filters label.row {
+  min-height: 40px;
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+.timemirror input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.timemirror .field {
+  min-height: 40px;
+  border-color: color-mix(in srgb, var(--line) 76%, var(--ink));
+  font-weight: 470;
+}
+.timemirror .field:hover {
+  border-color: var(--accent);
+}
+.timemirror .tm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.timemirror .tm-feature {
+  container-type: inline-size;
+  padding: clamp(20px, 2.5vw, 36px);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(120deg, #19273e, #172239);
+  color: #f3f8ff;
+}
+.timemirror .tm-feature :focus-visible {
+  outline-color: #fff;
+}
+.timemirror :is(.tm-feature, .tm-metric, .tm-days, .tm-top) {
+  font-variant-numeric: tabular-nums;
+}
+.timemirror .tm-kicker {
+  font: 600 12px/1.25 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.timemirror .tm-feature .tm-kicker {
+  color: #a7bfdc;
+}
+.timemirror .tm-feature h2 {
+  font-size: clamp(38px, 13cqi, 76px);
+  letter-spacing: -0.045em;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 14px 0 6px;
+}
+.timemirror .tm-feature p {
+  color: #c9daed;
+  margin-bottom: 30px;
+}
+.timemirror .tm-months {
+  --bar-height: 116px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: 14px;
+  margin-top: auto;
+}
+.timemirror .tm-months button {
+  display: grid;
+  /* Percentage bars need a fixed plotting area independent of label height. */
+  grid-template-rows: var(--bar-height) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 550;
+  text-align: center;
+  outline-offset: 0;
+}
+.timemirror .tm-months button[title]:focus-visible::after,
+.timemirror .tm-months:not(:has(:focus-visible)) button[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 6px);
+  color: #fff;
+  font-size: 13px;
+  pointer-events: none;
+}
+.timemirror .tm-months i {
+  align-self: end;
+  margin-inline: 9%;
+  background: #8cdad5;
+  border-radius: 5px 5px 0 0;
+  transition: height 0.2s ease;
+}
+.timemirror .tm-months button:is(:hover, :focus-visible) i {
+  background: #c3f8f3;
+}
+.timemirror .tm-months button[aria-pressed="true"] {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+  font-weight: 750;
+  color: #ffd198;
+}
+.timemirror .tm-months button[aria-pressed="true"] i {
+  background: #ffd198;
+}
+@container (max-width: 520px) {
+  .timemirror .tm-months {
+    --bar-height: 76px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.timemirror .tm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #c9daed;
+}
+.timemirror .tm-foot button {
+  min-height: 32px;
+  color: #f3f8ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.timemirror .tm-sim {
+  padding: clamp(18px, 2vw, 30px);
+  align-content: center;
+}
+.timemirror .tm-sim .tm-kicker {
+  color: var(--accent);
+}
+.timemirror .tm-sim > .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.timemirror .tm-metric {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.timemirror .tm-metric svg {
+  padding: 10px;
+  width: 46px;
+  height: 46px;
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 50%;
+}
+.timemirror .tm-metric strong {
+  font: 640 clamp(24px, 2.8vw, 36px)/1.15 var(--display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.timemirror:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn))
+  :is(.tm-kicker, .tm-feature h2, .tm-metric strong, .tm-months button) {
+  font-family: "Loadout Script", system-ui, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+.timemirror .tm-metric p,
+.timemirror .muted,
+.timemirror .tm-notes p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.timemirror .tm-days {
+  container-type: inline-size;
+  --booked: #566ebe;
+  --shorter: #157e76;
+  --day-columns: 105px minmax(0, 1fr) 76px 16px;
+  --day-gap: 9px;
+}
+.dark .timemirror .tm-days {
+  --booked: #92a9ff;
+  --shorter: #56c9b8;
+}
+.timemirror .tm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 13px;
+  gap: 4px 20px;
+  margin: 14px 0;
+}
+.timemirror .tm-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-inline-end: 6px;
+  background: var(--booked);
+}
+.timemirror .tm-legend span:last-child::before {
+  background: var(--shorter);
+}
+/* Bar offsets use physical left coordinates, even with RTL labels. */
+.timemirror .tm-scale,
+.timemirror .tm-scroll summary {
+  display: grid;
+  grid-template-columns: var(--day-columns);
+  gap: var(--day-gap);
+  align-items: center;
+}
+.timemirror .tm-scale,
+.timemirror .tm-scroll {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  direction: ltr;
+}
+.timemirror .tm-scale {
+  margin-block: 8px 4px;
+  font: 12px/1.5 var(--mono);
+  color: var(--muted);
+}
+.timemirror .tm-scale span {
+  grid-area: 1 / 2;
+  justify-self: start;
+}
+.timemirror .tm-scale span:nth-child(2) {
+  justify-self: center;
+}
+.timemirror .tm-scale span:last-child {
+  justify-self: end;
+}
+.timemirror .tm-scroll {
+  max-height: min(50svh, 400px);
+}
+.timemirror .tm-scroll summary {
+  min-height: 46px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  outline-offset: -3px;
+}
+.timemirror .tm-scroll summary::-webkit-details-marker {
+  display: none;
+}
+.timemirror .tm-scroll summary::after {
+  content: "";
+  place-self: center;
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.timemirror .tm-scroll details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.timemirror .tm-scroll summary:is(:focus-visible, :hover),
+.timemirror .tm-scroll details[open] summary {
+  background: var(--soft);
+}
+html[dir="rtl"] .timemirror .tm-scroll :is(summary > span:first-child, b, .tm-detail, p) {
+  direction: rtl;
+}
+.timemirror .tm-scroll summary b {
+  text-align: right;
+}
+.timemirror .tm-pair {
+  display: grid;
+  gap: 4px;
+}
+.timemirror .tm-track {
+  position: relative;
+  height: 9px;
+  background: color-mix(in srgb, var(--line) 60%, var(--panel));
+  border-radius: 4px;
+  display: block;
+}
+.timemirror .tm-track i {
+  display: block;
+  position: absolute;
+  height: 100%;
+  background: var(--booked);
+  border-radius: 3px;
+}
+.timemirror .tm-track.tm-after i {
+  background: var(--shorter);
+}
+.timemirror .tm-detail {
+  padding: 12px;
+  font-size: 13px;
+  background: var(--soft);
+}
+.timemirror .tm-top {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.timemirror .tm-top b {
+  flex: none;
+  color: var(--accent);
+}
+.timemirror .tm-notes p,
+.timemirror .tm-days p {
+  margin-top: 8px;
+}
+@container (max-width: 475px) {
+  .timemirror :is(.tm-scale, .tm-scroll summary) {
+    --day-columns: 80px minmax(0, 1fr) 58px 14px;
+    --day-gap: 6px;
+    font-size: 12px;
+  }
+}
+@container (max-width: 314px) {
+  .timemirror :is(.tm-scale, .tm-scroll summary) {
+    --day-columns: minmax(0, 1fr) auto 14px;
+  }
+  .timemirror .tm-scale span {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+  .timemirror .tm-pair {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+@media (max-width: 1040px) {
+  .timemirror .tm-filters > .row:has(> .tm-search) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .timemirror .tm-filters :is(.tm-search, label.row) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 850px) {
+  .timemirror .tm-grid {
+    grid-template-columns: 100%;
+  }
+  .timemirror .tm-head > div {
+    width: 100%;
+  }
+}
+@media (max-width: 620px) {
+  .timemirror .tm-head .btn {
+    flex: 1 1 130px;
+    padding-inline: 8px;
+  }
+  .timemirror .panel {
+    padding: 15px;
+  }
+  .timemirror .tm-filters > .row:has(> .tm-search) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+  .timemirror .tm-foot {
+    gap: 2px 8px;
+  }
+}
+@media (max-width: 650px), (pointer: coarse) {
+  .timemirror :is(.btn, .field, .tm-foot button, .tm-filters label.row) {
+    min-height: 44px;
+  }
+  .timemirror .field {
+    font-size: 16px;
+    padding-inline: 7px;
+  }
+}
+@media (forced-colors: active) {
+  .timemirror .tm-track i,
+  .timemirror .tm-months i,
+  .timemirror .tm-legend span::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .timemirror .tm-track.tm-after i,
+  .timemirror .tm-legend span:last-child::before,
+  .timemirror .tm-months button[aria-pressed="true"] i {
+    background: Highlight;
+  }
+}

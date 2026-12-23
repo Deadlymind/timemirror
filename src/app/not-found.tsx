@@ -1,18 +1,19 @@
-import { Article } from "@/reading/Article";
-
+import { Launch } from "./pages";
 export const metadata = {
-  title: { absolute: "Page not found | TimeMirror" },
+  title: { absolute: "Page not found · TimeMirror" },
   robots: { index: false },
 };
 export default function NotFound() {
   return (
-    <Article title="Page not found">
-      <section>
-        <p>Nothing is planned at this address.</p>
-        <a className="btn primary" href="/">
+    <section className="site-article">
+      <span className="eyebrow">404</span>
+      <h1>Page not found</h1>
+      <div className="site-links">
+        <Launch />
+        <a href="/" className="btn">
           Home
         </a>
-      </section>
-    </Article>
+      </div>
+    </section>
   );
 }
