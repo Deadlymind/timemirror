@@ -243,6 +243,17 @@ export async function cut(page: Page): Promise<{ mark: string; what: string }[]>
       clips.set(box, clip);
       return clip;
     };
+    /** A copy for the eye, such as the mirror image of a headline: the same words stand beside it, and screen readers skip it. */
+    const copied = (holder: Element): boolean => {
+      const copy = holder.closest("[aria-hidden=true]");
+      const said = (from: Element) => (from.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (!copy?.parentElement) return false;
+      return [...copy.parentElement.querySelectorAll("*")].some((one) => {
+        if (copy.contains(one) || one.closest("[aria-hidden=true]") || said(one) !== said(copy)) return false;
+        const box = one.getBoundingClientRect();
+        return box.width > 4 && box.height > 4;
+      });
+    };
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let text = walk.nextNode() as Text | null; text; text = walk.nextNode() as Text | null) {
       const holder = text.parentElement;
@@ -261,7 +272,7 @@ export async function cut(page: Page): Promise<{ mark: string; what: string }[]>
         // The box of a line is higher than its letters.
         const below = Math.max(line.bottom - clip.bottom, clip.top - line.top) - line.height * 0.24;
         if (beside <= 3 && below <= 3) continue;
-        if (!holder.checkVisibility({ opacityProperty: true, visibilityProperty: true } as CheckVisibilityOptions)) break;
+        if (!holder.checkVisibility({ opacityProperty: true, visibilityProperty: true } as CheckVisibilityOptions) || copied(holder)) break;
         const names: string[] = [];
         for (let up: Element | null = holder; up && up !== document.body && names.length < 4; up = up.parentElement) {
           names.push(up.tagName.toLowerCase() + (typeof up.className === "string" && up.className.trim() ? `.${up.className.trim().split(/\s+/)[0]}` : ""));
