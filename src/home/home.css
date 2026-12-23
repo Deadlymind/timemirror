@@ -253,7 +253,7 @@ html[lang="id"] .hero h1 {
   padding-bottom: 8px;
   font-size: 21px;
   font-weight: 450;
-  hyphens: auto;
+  hyphens: manual;
   overflow-wrap: anywhere;
 }
 button[aria-pressed="true"] .pier-name {
