@@ -963,6 +963,10 @@ input[type="checkbox"] {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
+/* Here even the short names of the days are whole words, too long for a seventh of the row. */
+html:is([lang="ar"], [lang="bn"], [lang="ur"]) .weekdays > div {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
 .weekdays button {
   min-height: 44px;
   border: 2px solid var(--edge);
@@ -1404,9 +1408,12 @@ input[type="checkbox"] {
     flex: 1 1 100%;
     margin-inline: -4px;
   }
+  /* Three equal parts, unless a long word needs more than its part. */
   .tabs button {
     flex: 1;
+    min-width: max-content;
     min-height: 44px;
+    padding: 0 min(12px, 2.8vw);
   }
 
   /* Each meeting becomes a small sheet of its own. The chosen one shows everything. */
@@ -1572,6 +1579,68 @@ input[type="checkbox"] {
   }
   .deck button:focus-visible {
     outline-offset: -4px;
+  }
+}
+
+/* On a small phone the longer words need every pixel of their buttons. */
+@media (min-width: 360px) and (max-width: 411px) {
+  html[lang="it"] .band-side {
+    gap: 4px;
+  }
+  html[lang="it"] .kinds button {
+    padding-inline: 3px;
+  }
+}
+@media (min-width: 360px) and (max-width: 389px) {
+  .band-side {
+    gap: 4px;
+  }
+  .kinds button {
+    padding-inline: 3px;
+  }
+  html:is([lang="fr"], [lang="id"], [lang="pl"], [lang="ru"], [lang="uk"]) .kinds button {
+    font-size: 16px;
+  }
+  html[lang="it"] .kinds button {
+    padding-inline: 2px;
+    font-size: 15px;
+  }
+  html:is([lang="fr"], [lang="ru"], [lang="ur"]) .bar .btn:is(.open, .save) {
+    padding-inline: 7px;
+    font-size: 17px;
+  }
+  html[lang="pl"] .deck button {
+    font-size: 15px;
+  }
+}
+/* The smallest phones: smaller words in the bar and on the days, and the periods in a row of their own. */
+@media (max-width: 359px) {
+  .bar {
+    gap: 2px;
+    padding-inline: 8px;
+  }
+  .bar .round {
+    width: 40px;
+  }
+  .bar .btn:is(.open, .save) {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+  .band-side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .band-year {
+    justify-content: center;
+  }
+  .weekdays > div {
+    gap: 2px;
+  }
+  .weekdays button {
+    font-size: 15px;
+  }
+  html[lang="pl"] .deck button {
+    font-size: 14px;
   }
 }
 

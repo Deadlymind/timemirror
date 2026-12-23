@@ -247,6 +247,17 @@
     padding: 0 4px;
   }
 }
+/* On the smallest phones the name gives way a little, so that the last button stays in the window. */
+@media (max-width: 350px) {
+  .site-head {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .site-head .site-name {
+    gap: 6px;
+    font-size: 20px;
+  }
+}
 
 @media print {
   .site-head,
