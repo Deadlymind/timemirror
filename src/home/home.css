@@ -634,11 +634,12 @@ html:not([lang="en"]) .fold span {
 }
 @media (max-width: 350px) {
   html:not([lang="en"]) .fold {
-    gap: 6px;
-    font-size: 16px;
+    gap: 5px;
+    min-width: min-content;
+    font-size: 14.5px;
   }
   html:not([lang="en"]) .outs {
-    column-gap: 10px;
+    column-gap: 8px;
   }
 }
 
