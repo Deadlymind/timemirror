@@ -641,3 +641,43 @@ html:not([lang="en"]) .fold span {
     column-gap: 10px;
   }
 }
+
+/* The names above the bars are never torn either: a little smaller on laptops, and on tablets the bars lie down as on phones. */
+@media (min-width: 981px) {
+  html:not([lang="en"]) .pier-name {
+    font-size: clamp(14.5px, 1.45vw, 21px);
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 721px) and (max-width: 980px) {
+  html:not([lang="en"]) .piers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-bottom: 32px;
+    background: none;
+  }
+  html:not([lang="en"]) .piers button {
+    grid-template-rows: auto auto auto;
+    width: 100%;
+  }
+  html:not([lang="en"]) .pier-name {
+    padding-bottom: 3px;
+  }
+  html:not([lang="en"]) :is(.pier-own, .pier-breaks) {
+    height: 30px;
+    padding-block: 3px;
+    white-space: nowrap;
+  }
+  html:not([lang="en"]) .pier-own {
+    width: max(calc(100% * var(--own)), 94px);
+  }
+  html:not([lang="en"]) .pier-breaks {
+    width: calc(100% * var(--breaks));
+    border-top: 3px solid var(--fg);
+  }
+  html:not([lang="en"]) .pier-breaks b {
+    inset-block: 3px auto;
+    padding: 0 8px;
+    background: var(--bg);
+  }
+}
