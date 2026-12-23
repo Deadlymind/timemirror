@@ -612,6 +612,48 @@
       width: 2.5em;
     }
   }
+  /* Outside English the costs ran out of the list on small laptops: how often goes first, then the letters give way. */
+  @container list (max-width: 640px) {
+    :where(html:not([lang="en"])) .meetings .times {
+      display: none;
+    }
+    :where(html:not([lang="en"])) .meetings .strip {
+      min-width: 100px;
+    }
+    :where(html:not([lang="en"])) .meetings .what select {
+      width: 5.6em;
+    }
+    :where(html:not([lang="en"])) .meetings .number.small {
+      width: 2.5em;
+    }
+  }
+  @container list (max-width: 540px) {
+    :where(html:not([lang="en"])) .pane .meetings,
+    :where(html:not([lang="en"])) .meetings .number.small,
+    :where(html:not([lang="en"])) .meetings .what select {
+      font-size: 15px;
+    }
+    :where(html:not([lang="en"])) .pane .meetings :is(th, td) {
+      padding-inline: 4px;
+    }
+    :where(html:not([lang="en"])) .meetings thead th {
+      font-size: 14px;
+    }
+    :where(html:not([lang="en"])) .meetings .name {
+      font-size: 16px;
+    }
+  }
+  @container list (max-width: 490px) {
+    :where(html:not([lang="en"])) .meetings .strip {
+      min-width: 84px;
+    }
+    :where(html:not([lang="en"])) .meetings .what select {
+      width: 5em;
+    }
+    :where(html:not([lang="en"])) .meetings .name {
+      font-size: 15px;
+    }
+  }
 }
 
 .none {
