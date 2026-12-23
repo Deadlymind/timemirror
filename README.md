@@ -19,9 +19,13 @@ Where does your time go? TimeMirror reads a calendar file and puts a week on a d
 
 There is a sample calendar to play with, a dark theme, a phone layout with everything the large one has, keyboard control throughout, and an interface in 20 languages including Arabic and Urdu.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/timemirror/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Privacy
 
-The file is read, measured and drawn in the browser. There is no account, no server, no upload and no analytics. The calendars you opened last and your settings stay in the storage of the browser until you clear them on the privacy page. The site works without a connection once it has been opened.
+The file is read, measured and drawn in the browser. There is no account, no server, no upload and no analytics. The calendars you opened last and your settings stay in the storage of the browser until you clear them on the privacy page. The one cookie there is remembers the design if you change it. The site works without a connection once it has been opened.
 
 ## How it is built
 
@@ -48,4 +52,4 @@ npm run e2e        # browser tests against the built site, in the Chrome of this
 
 The unit tests lie beside the engine in `src`. The browser tests in `e2e` open files, change, undo, save, check the bytes of what was saved, and go through every page on desktop, tablet and phone, in light and dark, with an accessibility check.
 
-`npm run build` writes the site to `out/`, which any static host can serve. On a push to `main`, GitHub Actions checks the project and publishes the build as a release.
+`npm run build` writes the site to `out/`, which any static host can serve. On a push to `main`, GitHub Actions builds both designs and publishes them as one release.

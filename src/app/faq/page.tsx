@@ -16,7 +16,7 @@ const others = [
   ["Why do the report and the table show different amounts?", "The report adds up the hours of everyone in the room, because that is what a meeting costs. The table of hours per group is made for an invoice, so it counts your own hours only."],
   ["Does it change my calendar?", "No. You work with a copy. What you take out here still stands in your calendar until you cancel it there."],
   ["Does it work without the internet?", "Yes, once you have opened it. You can also install it from the address bar of your browser."],
-  ["What does this browser remember?", "The calendars you opened last with all your settings, your language and your theme. You can clear the saved work on the privacy page."],
+  ["What does this browser remember?", "The calendars you opened last with all your settings, your language, your theme and the design you chose. You can clear the saved work on the privacy page."],
 ] as const;
 
 const Answer = ([question, answer]: readonly [string, string]) => (

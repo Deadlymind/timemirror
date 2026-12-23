@@ -179,7 +179,8 @@
 .examples + .measures > div {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
 }
-.clear-work {
+.clear-work,
+.design-note {
   margin-top: 16px;
 }
 

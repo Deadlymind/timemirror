@@ -1,3 +1,4 @@
+import { DesignNote } from "@/design/DesignSwitch";
 import { Article } from "@/reading/Article";
 import { ClearWork } from "@/reading/ClearWork";
 import { pageMetadata } from "../product";
@@ -17,6 +18,7 @@ export default function Page() {
           <dd>
             <p>The calendars you opened last, your settings, your language and your theme are kept in the storage of this browser, so that you can go on after closing the tab. Other websites cannot read them. Anyone who uses this browser on this device can.</p>
             <ClearWork />
+            <DesignNote className="design-note" />
           </dd>
         </div>
         <div>

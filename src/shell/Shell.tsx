@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from "next-themes";
 import { useRef } from "react";
 import { LanguageMenu } from "@/app/language";
 import { product } from "@/app/product";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { Kit, LoadoutButton } from "@/kit";
 import "./shell.css";
 
@@ -32,22 +33,24 @@ function Frame({ children }: { children: React.ReactNode }) {
       </a>
       <header className="site-head">
         <a href="/" className="site-name" translate="no" aria-label={product.name}>
-          <img src="/icon.svg" alt="" width={36} height={36} />
+          {/* Not /icon.svg: the classic design has another picture at that address, and browsers keep it. */}
+          <img src="/kit/icons/timemirror.svg" alt="" width={36} height={36} />
           {product.name}
         </a>
         <nav className="site-nav" aria-label="Pages">
           {links}
         </nav>
         <div className="site-tools">
+          <DesignSwitch here="new" />
           <LanguageMenu />
           <button type="button" className="round" aria-label="Toggle theme" title="Toggle theme" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
             <Sun className="sun" size={21} strokeWidth={2} aria-hidden="true" />
             <Moon className="moon" size={21} strokeWidth={2} aria-hidden="true" />
           </button>
-          <LoadoutButton />
           <button type="button" className="round site-menu" aria-label="Menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
             <Menu size={23} strokeWidth={2} aria-hidden="true" />
           </button>
+          <LoadoutButton />
         </div>
       </header>
       <main id="content" tabIndex={-1}>
@@ -87,6 +90,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           </a>
           {links}
         </nav>
+        <DesignSwitch here="new" row />
       </dialog>
       <Kit app={product.id} pages={[{ href: "/", title: "Home" }, ...pages]} />
     </>
