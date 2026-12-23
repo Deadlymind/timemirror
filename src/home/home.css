@@ -692,3 +692,10 @@ html:not([lang="en"]) .fold span {
     background: var(--bg);
   }
 }
+
+/* The dial is reckoned from the whole window. Beside the scroll bar of a desktop it was 1 px wider than the page. */
+@media (max-width: 900px) {
+  .hero {
+    overflow-x: clip;
+  }
+}

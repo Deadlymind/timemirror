@@ -266,3 +266,16 @@
     display: none !important;
   }
 }
+
+/* The longest names of the pages stay whole in the menu of a phone. */
+@media (max-width: 480px) {
+  html:not([lang="en"]) .menu-sheet nav a {
+    font-size: clamp(21px, 7vw, 32px);
+  }
+}
+
+@media (max-width: 345px) {
+  html:is([lang="ru"], [lang="uk"]) .deck button {
+    font-size: 14px;
+  }
+}

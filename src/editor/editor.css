@@ -1725,3 +1725,10 @@ html:is([lang="ar"], [lang="bn"], [lang="ur"]) .weekdays > div {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* The dial is as wide as the window. Beside the scroll bar of a desktop it was 3 px wider than the page. */
+@media (max-width: 760px) {
+  .desk {
+    overflow-x: clip;
+  }
+}
