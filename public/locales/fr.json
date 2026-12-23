@@ -114,7 +114,7 @@
   "Use one .ics file up to 8 MB. Events appear in your device’s local time. Unknown time zones are treated as local. The import skips all-day events, cancelled events and events marked as free. It also skips events with no duration or lasting more than 31 days. Events through the end of next year are included.": "Utilisez un seul fichier .ics de 8 Mo maximum. Les événements s’affichent à l’heure locale de votre appareil. Si le fuseau horaire est inconnu, l’heure locale s’applique. Les événements sur la journée entière, annulés, marqués comme libres, de durée nulle ou de plus de 31 jours sont ignorés. L’importation inclut les événements jusqu’à la fin de l’année prochaine.",
   "View source": "Voir le code source",
   "We couldn’t display this workspace.": "Impossible d’afficher cet espace de travail.",
-  "We couldn’t find any timed events marked as busy. Try a calendar with meetings.": "Aucun événement avec un horaire défini et le statut « Occupé » n’a été trouvé. Essayez un calendrier contenant des réunions.",
+  "We couldn’t find any timed events marked as busy. Try a calendar with meetings.": "Aucun événement avec un horaire défini et le statut « Occupé » n’a été trouvé. Essayez un calendrier contenant des réunions.",
   "Wed": "mer.",
   "What does the calendar measure?": "Que mesure le calendrier ?",
   "What does this browser remember?": "Que retient le navigateur ?",
