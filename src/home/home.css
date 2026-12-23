@@ -34,6 +34,13 @@ html:not([lang="en"]) .hero h1 {
   line-height: 0.95;
   hyphens: manual;
 }
+/* High letters, or four lines: only so large that the first line stays below the header. */
+html:is([lang="ar"], [lang="bn"], [lang="hi"], [lang="ur"]) .hero h1 {
+  font-size: min(clamp(44px, 7.2vw, 124px), calc(var(--rise) / 4.8));
+}
+html[lang="id"] .hero h1 {
+  font-size: min(clamp(44px, 6.6vw, 124px), calc(var(--rise) / 4.1));
+}
 .hero-dial {
   position: relative;
   z-index: 1;
