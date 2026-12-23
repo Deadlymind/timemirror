@@ -3,12 +3,13 @@
 
 const narrow = /[\sijlItfr.,:;'’|!()[\]·-]/;
 const wide = /[mwMWOQ%@—…]/;
+const bengali = /[\u09e6-\u09ef]/;
 const full = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
 
 /** The width of a text in ems, a little on the safe side. */
 export function emsOf(text: string): number {
   let sum = 0;
-  for (const letter of text) sum += full.test(letter) ? 1 : wide.test(letter) ? 0.8 : narrow.test(letter) ? 0.3 : 0.53;
+  for (const letter of text) sum += full.test(letter) ? 1 : bengali.test(letter) ? 0.64 : wide.test(letter) ? 0.8 : narrow.test(letter) ? 0.3 : 0.53;
   return sum;
 }
 

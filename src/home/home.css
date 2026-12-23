@@ -611,3 +611,13 @@ button[aria-pressed="true"] .pier-name {
     line-height: 1.05;
   }
 }
+
+/* The smallest phones: “Kalender öffnen” has no room beside the other button. */
+@media (max-width: 350px) {
+  .hero .row {
+    flex-wrap: wrap;
+  }
+  .hero .row .btn {
+    flex-basis: 100%;
+  }
+}
