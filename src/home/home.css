@@ -621,3 +621,23 @@ button[aria-pressed="true"] .pier-name {
     flex-basis: 100%;
   }
 }
+
+/* The names of the places to fold are never torn: on phones "Designbesprechung" is a little smaller instead. */
+html:not([lang="en"]) .fold span {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+@media (max-width: 900px) {
+  html:not([lang="en"]) .fold {
+    font-size: 17px;
+  }
+}
+@media (max-width: 350px) {
+  html:not([lang="en"]) .fold {
+    gap: 6px;
+    font-size: 16px;
+  }
+  html:not([lang="en"]) .outs {
+    column-gap: 10px;
+  }
+}
